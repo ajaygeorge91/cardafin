@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1456f0">
+<title>Wallets · cardafin</title>
+<link rel="icon" href="/mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/site.css">
+<style>
+  main.page { display: grid; gap: 24px; }
+  .page-head { margin-bottom: 0; }
+  .layout { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 24px; }
+  .layout > .main-col { flex: 999 1 560px; min-width: 0; }
+  .layout > .side { flex: 1 1 320px; min-width: 0; display: grid; gap: 24px; }
+
+  /* a card whose list runs edge to edge */
+  .card.flush { padding: 0; overflow: hidden; }
+  .card.flush > .card-head { padding: 16px 24px; align-items: center; }
+  .foot { padding: 12px 24px; border-top: 1px solid var(--line); font-size: 14px; color: var(--muted); display: grid; gap: 8px; }
+  .act-link { min-height: 44px; display: inline-flex; align-items: center; padding: 0 4px; border: 0; background: none; color: var(--blue); font-weight: 600; font-size: 15px; }
+  .act-link:hover { color: var(--blue-hover); text-decoration: underline; }
+
+  /* the assets table */
+  table.data.assets { min-width: 520px; }
+  table.data.assets td { padding: 14px 16px; }
+  table.data.assets tr > :first-child { padding-left: 24px; }
+  table.data.assets tr > :last-child { padding-right: 24px; }
+  .asset { display: flex; align-items: center; gap: 12px; }
+  .asset-name b { display: block; font-weight: 600; }
+  .asset-name small { display: block; font-size: 13px; color: var(--muted); }
+  td.amount { font-weight: 600; white-space: nowrap; }
+  td.act { width: 1%; white-space: nowrap; }
+  tr.nft-row td { background: var(--page); }
+  .nfts { display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: 10px; }
+  .nft { border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--surface); font-size: 12px; color: var(--muted); text-align: center; }
+  .nft img, .nft-blank { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; }
+  .nft-blank { display: grid; place-items: center; background: var(--blue-bg); color: var(--blue); font-weight: 700; font-size: 20px; }
+  .nft span { display: block; padding: 4px 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  @media (max-width: 600px) {
+    table.data.assets { min-width: 0; }
+    table.data.assets .held { display: none; }
+    table.data.assets td { padding: 12px 10px; }
+    table.data.assets tr > :first-child { padding-left: 16px; }
+    table.data.assets tr > :last-child { padding-right: 16px; }
+  }
+
+  /* your wallets */
+  .group { border-top: 1px solid var(--line); }
+  .group-head { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 12px 24px; }
+  .group-head:hover { background: var(--tint); }
+  .group-head .grow { flex: 1; min-width: 0; }
+  .group-head b { display: block; font-weight: 600; }
+  .group-head small { display: block; font-size: 13px; color: var(--muted); }
+  .acct-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; min-height: 44px; padding: 6px 24px 6px 72px; font-size: 14px; }
+  a.acct-row:hover { background: var(--tint); }
+  .acct-row .what { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+  .acct-row .what b { font-weight: 600; }
+  .acct-row .pool { color: var(--muted); font-size: 13px; }
+  .acct-row.available .what { color: var(--muted); }
+  .empty { padding: 16px 24px; color: var(--muted); border-top: 1px solid var(--line); }
+  .sign-note { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+  .sign-note .btn { padding: 0 4px; }
+  .foot a { color: var(--blue); font-weight: 600; min-height: 32px; display: inline-flex; align-items: center; }
+  .foot a:hover { text-decoration: underline; }
+
+  /* activity */
+  .act { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 24px; border-top: 1px solid var(--line); }
+  .act b { display: block; font-weight: 600; }
+  .act small { display: block; font-size: 13px; color: var(--muted); }
+  .act .amt { font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
+  .act .amt small { font-weight: 500; }
+
+  /* add a wallet */
+  .seg { display: inline-flex; flex-wrap: wrap; padding: 3px; border-radius: 10px; background: var(--page); border: 1px solid var(--line); justify-self: start; }
+  .seg button { min-height: 38px; border: 0; background: none; color: var(--muted); font-weight: 600; font-size: 14px; padding: 0 14px; border-radius: 8px; }
+  .seg button.on { background: var(--surface); color: var(--text); box-shadow: 0 0 0 1px var(--line-2); }
+  .add-panel { display: grid; gap: 16px; }
+  #tab-connect, #tab-paste { display: grid; gap: 12px; }
+  .keybox { min-height: 84px; font-family: var(--mono); font-size: 13px; resize: vertical; line-height: 1.45; }
+  .paste-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  #paste-index { width: 100px; min-height: 44px; }
+
+  /* development only */
+  .dev-fund { display: grid; gap: 10px; border: 1px dashed var(--amber); background: var(--amber-bg); padding: 16px 20px; }
+  .dev-fund .tag { background: #fef0c7; }
+  .dev-fund .line { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .dev-fund select.input { min-height: 44px; flex: 1 1 180px; width: auto; font-size: 14px; }
+  .dev-fund input.input { min-height: 44px; width: 110px; font-size: 14px; }
+</style>
+</head>
+<body>
+<header class="nav">
+  <div class="wrap nav-row">
+    <a class="brand" href="/"><img src="/mark.svg" alt="">cardafin</a>
+    <nav class="nav-links" aria-label="Main"><a href="/profile">Profile</a><a href="/wallets" aria-current="page">Wallets</a><a href="/explorer">Explorer</a><a href="/help">Help</a></nav>
+    <div class="nav-actions" data-nav-actions>
+      <a class="btn btn-quiet" href="/signin" data-signed-out>Sign in</a>
+      <a class="btn btn-primary" href="/signin" data-signed-out>Create profile</a>
+      <a class="me-chip" href="/profile" data-signed-in hidden><span class="avatar sm" data-me-initial>·</span><span data-me-name>Your profile</span></a>
+    </div>
+  </div>
+</header>
+
+<main class="wrap page" id="main" hidden>
+  <div class="notice good" id="welcome" hidden><div id="welcome-text"></div></div>
+
+  <div class="page-head">
+    <div>
+      <h1 class="page-title">Wallets</h1>
+      <p id="total-sub"></p>
+    </div>
+    <div class="actions">
+      <a class="btn btn-primary" href="/send" id="send-btn">Send</a>
+      <button class="btn btn-ghost" type="button" id="receive-btn">Receive</button>
+      <button class="btn btn-ghost" type="button" id="add-wallet">Add a wallet</button>
+      <a class="btn btn-ghost" href="/tokens">Make a token</a>
+    </div>
+  </div>
+
+  <section class="card" id="receive-card" hidden>
+    <div class="card-head" style="margin-bottom:16px"><h2>Receive</h2><a class="help-inline" href="/help#privacy">Why not just an address?</a></div>
+    <div id="receive"></div>
+  </section>
+
+  <section class="card add-panel" id="add-panel" hidden>
+    <div class="card-head"><h2>Add a wallet</h2></div>
+    <div class="seg" role="tablist" id="add-tabs">
+      <button type="button" role="tab" data-tab="connect" class="on">Connect a wallet</button>
+      <button type="button" role="tab" data-tab="paste">Paste an account key</button>
+    </div>
+    <div id="tab-connect">
+      <p class="hint">It shares its accounts (read-only) and signs one message. Nothing moves.</p>
+      <div class="wallet-list" id="wallet-list"></div>
+    </div>
+    <form id="tab-paste" hidden>
+      <p class="hint">An account public key (<code>acct_xvk1…</code>) is added watch-only until you prove it. Never paste a recovery phrase.</p>
+      <textarea class="input keybox" id="paste-key" rows="3" spellcheck="false" autocomplete="off" placeholder="acct_xvk1…" aria-label="Account public key"></textarea>
+      <div class="paste-row">
+        <label class="label" for="paste-index">Account number <span class="faint">(optional)</span></label>
+        <input class="input" id="paste-index" type="number" min="0" step="1" placeholder="0">
+        <button class="btn btn-primary" type="submit">Add account key</button>
+      </div>
+    </form>
+    <p class="error-text" id="add-error" role="alert"></p>
+  </section>
+
+  <div class="layout">
+    <section class="card flush main-col" id="assets-card">
+      <div class="card-head"><h2>Assets</h2></div>
+      <div id="totals"></div>
+      <p class="foot" id="watching" hidden></p>
+    </section>
+
+    <div class="side">
+      <section class="card flush" id="wallets-card">
+        <div class="card-head"><h2>Your wallets</h2></div>
+        <div id="wallets"></div>
+        <div class="foot">
+          <div class="sign-note" id="sign-note" hidden></div>
+          <a id="tracked-link" href="/tracked" hidden></a>
+        </div>
+      </section>
+
+      <section class="card flush" id="payments-card">
+        <div class="card-head"><h2>Activity</h2></div>
+        <div id="activity"></div>
+        <div class="foot"><a href="/explorer">Full history in Explorer</a></div>
+      </section>
+
+      <section class="card dev-fund" id="dev-fund" hidden>
+        <div><span class="tag amber">Development only</span></div>
+        <b>Add test ADA</b>
+        <div class="line">
+          <select class="input" id="dev-fund-to" aria-label="To account"></select>
+          <input class="input" id="dev-fund-ada" type="number" min="1" max="100000" value="1000" aria-label="ADA">
+          <button class="btn btn-ghost" type="button" id="dev-fund-go">Add</button>
+        </div>
+      </section>
+    </div>
+  </div>
+</main>
+<div class="toast" id="toast" role="status"></div>
+<script type="module" src="/wallets.mjs"></script>
+<script type="module" src="/nav.mjs"></script>
+</body>
+</html>

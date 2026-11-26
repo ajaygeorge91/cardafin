@@ -70,6 +70,8 @@ const PURE_ROOTS = [
   "src/capabilities",
   "src/fixtures",
   "src/adapters/memory",
+  "src/adapters/sqlite",
+  "src/adapters/sql",
 ];
 
 test("core, ports, services, capabilities, fixtures and the memory adapters import only relative paths or node: builtins", async () => {

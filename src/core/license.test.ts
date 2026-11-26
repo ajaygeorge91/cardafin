@@ -9,8 +9,8 @@ import assert from "node:assert/strict";
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 
-const ROOTS = ["src", "web", "scripts"];
-const EXTENSIONS = [".ts", ".mts", ".mjs"];
+const ROOTS = ["src", "web", "scripts", "test-wallet", "interop", "e2e"];
+const EXTENSIONS = [".ts", ".mts", ".mjs", ".js"];
 const SPDX = "// SPDX-License-Identifier: Apache-2.0";
 const COPYRIGHT = "// Copyright 2026 Ajay George";
 

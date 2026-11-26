@@ -49,6 +49,7 @@ function configFor(network: Network): Config {
     mainnetConfirmed: network === "Mainnet",
     httpPort: 8787,
     apiKeys: [],
+    secureCookies: false,
   };
 }
 

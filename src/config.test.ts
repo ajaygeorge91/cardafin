@@ -201,3 +201,57 @@ test("assertMainnetAllowed is the second gate, for configs built in code", () =>
     },
   );
 });
+
+test("profiles: DATABASE_URL, SMTP_URL and MAIL_FROM come together, or not at all", () => {
+  assert.equal(expectOk(env()).profiles, undefined);
+  const full = expectOk(env({
+    DATABASE_URL: "postgresql://cardafin:pw@db.example.com/cardafin",
+    SMTP_URL: "smtps://mailer:pw@smtp.example.com:465",
+    MAIL_FROM: "cardafin <no-reply@example.com>",
+  }));
+  assert.deepEqual(full.profiles, {
+    databaseUrl: "postgresql://cardafin:pw@db.example.com/cardafin",
+    smtpUrl: "smtps://mailer:pw@smtp.example.com:465",
+    mailFrom: "cardafin <no-reply@example.com>",
+  });
+  assert.ok(secretsOf(full).includes("smtps://mailer:pw@smtp.example.com:465"), "URLs with passwords are scrubbed from logs");
+  assert.ok(secretsOf(full).includes("postgresql://cardafin:pw@db.example.com/cardafin"));
+
+  const partial = loadConfig(env({ DATABASE_URL: "postgresql://db.example.com/x" }));
+  assert.equal(partial.ok, false);
+  assert.match(partial.ok ? "" : partial.error.message, /missing SMTP_URL, MAIL_FROM/);
+  const wrongDb = loadConfig(env({ DATABASE_URL: "mysql://x", SMTP_URL: "smtp://x", MAIL_FROM: "a@example.com" }));
+  assert.match(wrongDb.ok ? "" : wrongDb.error.message, /postgres/);
+  const wrongSmtp = loadConfig(env({ DATABASE_URL: "postgres://x", SMTP_URL: "http://x", MAIL_FROM: "a@example.com" }));
+  assert.match(wrongSmtp.ok ? "" : wrongSmtp.error.message, /smtp/);
+});
+
+test("session cookies are Secure unless turned off on purpose", () => {
+  assert.equal(expectOk(env()).secureCookies, true);
+  assert.equal(expectOk(env({ CARDAFIN_COOKIE_SECURE: "false" })).secureCookies, false);
+  assert.equal(loadConfig(env({ CARDAFIN_COOKIE_SECURE: "nope" })).ok, false);
+});
+
+test("google: client id, secret and redirect URL come together, or not at all", () => {
+  assert.equal(expectOk(env()).google, undefined, "off by default: the routes say it is not configured");
+  const vars = {
+    GOOGLE_CLIENT_ID: "0000000000-example.apps.googleusercontent.com",
+    GOOGLE_CLIENT_SECRET: "not-a-real-google-secret",
+    GOOGLE_REDIRECT_URL: "https://cardafin.example.com/v1/sessions/google/callback",
+  };
+  const full = expectOk(env(vars));
+  assert.deepEqual(full.google, {
+    clientId: vars.GOOGLE_CLIENT_ID,
+    clientSecret: vars.GOOGLE_CLIENT_SECRET,
+    redirectUrl: vars.GOOGLE_REDIRECT_URL,
+  });
+  assert.ok(secretsOf(full).includes("not-a-real-google-secret"), "the client secret is scrubbed from logs");
+
+  const partial = loadConfig(env({ GOOGLE_CLIENT_ID: vars.GOOGLE_CLIENT_ID }));
+  assert.match(partial.ok ? "" : partial.error.message, /missing GOOGLE_CLIENT_SECRET, GOOGLE_REDIRECT_URL/);
+  const plainHttp = loadConfig(env({ ...vars, GOOGLE_REDIRECT_URL: "http://cardafin.example.com/v1/sessions/google/callback" }));
+  assert.equal(plainHttp.ok, false, "https only, except on localhost");
+  assert.ok(expectOk(env({ ...vars, GOOGLE_REDIRECT_URL: "http://localhost:8787/v1/sessions/google/callback" })).google);
+  const wrongPath = loadConfig(env({ ...vars, GOOGLE_REDIRECT_URL: "https://cardafin.example.com/callback" }));
+  assert.match(wrongPath.ok ? "" : wrongPath.error.message, /\/v1\/sessions\/google\/callback/);
+});

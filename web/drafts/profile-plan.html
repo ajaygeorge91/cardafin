@@ -1,0 +1,798 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Profiles · draft · cardafin</title>
+<link rel="icon" href="../mark.svg">
+<style>
+  :root {
+    color-scheme: dark;
+    --night: #0b1c33; --deep: #081528; --panel: #112a45; --panel2: #15324f; --line: #27486a; --line2: #335a80;
+    --ice: #d3eaff; --muted: #9db8d3; --faint: #6f8dab;
+    --copper: #efb38c; --copper-bg: #3b2a20; --blue: #72bbec; --blue-bg: #15395a; --green: #6fd3a2; --green-bg: #17392c; --red: #f08a9c;
+    --mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-family: "Avenir Next", Avenir, system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 118px; }
+  body { margin: 0; background: var(--night); color: #f4f9ff; line-height: 1.5; }
+  a { color: inherit; }
+  h1, h2, h3, h4, p { margin: 0; }
+  code, .mono { font-family: var(--mono); font-size: .9em; color: var(--ice); }
+  .wrap { width: min(100% - 40px, 1120px); margin-inline: auto; }
+  [hidden] { display: none !important; }
+
+  /* top bar */
+  .bar { position: sticky; top: 0; z-index: 10; background: #0b1c33ee; backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+  .bar-row { display: flex; align-items: center; gap: 14px; height: 60px; }
+  .back { color: var(--muted); text-decoration: none; font-weight: 600; font-size: 14px; }
+  .back:hover { color: #fff; }
+  .bar-title { font-weight: 750; letter-spacing: -.01em; }
+  .chip { font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--line2); color: var(--muted); white-space: nowrap; }
+  .chip.copper { background: var(--copper-bg); border-color: #7a5238; color: var(--copper); }
+  .chip.green { background: var(--green-bg); border-color: #2f7656; color: var(--green); }
+  .chip.blue { background: var(--blue-bg); border-color: #2f6a99; color: var(--blue); }
+  .spacer { flex: 1; }
+  .progress { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
+  .dots { display: flex; gap: 4px; }
+  .dots i { width: 9px; height: 9px; border-radius: 50%; background: #1d3b5c; border: 1px solid var(--line2); }
+  .dots i.on { background: var(--copper); border-color: var(--copper); }
+  button { font: inherit; cursor: pointer; }
+  .btn { border-radius: 9px; padding: 8px 14px; font-weight: 700; font-size: 14px; border: 1px solid var(--line2); background: #1b3552; color: #f1f8ff; }
+  .btn:hover { background: #274868; }
+  .btn.primary { background: var(--copper); color: #252135; border-color: transparent; }
+  .btn.primary:hover { background: #ffd0ae; }
+  .btn:disabled { opacity: .5; cursor: default; }
+  .saved { font-size: 12px; color: var(--muted); max-width: 220px; text-align: right; }
+  .tabs { display: flex; gap: 4px; overflow-x: auto; padding-bottom: 10px; scrollbar-width: none; }
+  .tabs a { text-decoration: none; font-size: 13px; font-weight: 650; color: var(--muted); padding: 6px 11px; border-radius: 8px; white-space: nowrap; }
+  .tabs a:hover { color: #fff; background: #15324f; }
+  .tabs a.active { color: #fff; background: var(--blue-bg); }
+
+  /* sections */
+  section { padding: 56px 0 8px; }
+  .eyebrow { font-size: 12px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--blue); margin-bottom: 8px; }
+  h2.title { font-size: clamp(28px, 3.4vw, 38px); letter-spacing: -.035em; line-height: 1.1; }
+  .intro { color: var(--muted); max-width: 700px; margin-top: 10px; font-size: 16px; }
+  .card { background: linear-gradient(165deg, var(--panel2), var(--panel)); border: 1px solid var(--line); border-radius: 16px; padding: 20px; }
+  .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  @media (max-width: 860px) { .grid2, .grid3 { grid-template-columns: 1fr; } }
+  .mt { margin-top: 26px; }
+  .note { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; border-radius: 12px; background: #0d2239; border: 1px solid var(--line); color: var(--muted); font-size: 14px; }
+  .note b { color: #fff; }
+  .note .icon { flex: none; width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; font-weight: 800; }
+  .note.warn .icon { background: var(--copper-bg); color: var(--copper); }
+  .note.info .icon { background: var(--blue-bg); color: var(--blue); }
+  .decide-link { display: inline-flex; align-items: center; gap: 6px; margin-top: 14px; font-size: 13px; font-weight: 700; color: var(--copper); text-decoration: none; }
+  .decide-link:hover { text-decoration: underline; }
+
+  /* hero */
+  .hero { display: grid; grid-template-columns: 1.1fr .9fr; gap: 40px; align-items: center; padding-top: 48px; }
+  @media (max-width: 860px) { .hero { grid-template-columns: 1fr; } }
+  .hero h1 { font-size: clamp(40px, 5.6vw, 64px); letter-spacing: -.05em; line-height: 1; }
+  .hero h1 em { font-style: normal; color: var(--blue); }
+  .hero .lede { color: var(--muted); font-size: 18px; margin-top: 18px; max-width: 560px; }
+  .points { list-style: none; padding: 0; margin: 24px 0 0; display: grid; gap: 12px; }
+  .points li { display: flex; gap: 12px; align-items: flex-start; }
+  .points .n { flex: none; width: 28px; height: 28px; border-radius: 9px; display: grid; place-items: center; font-weight: 800; font-size: 13px; background: var(--blue-bg); color: var(--blue); }
+  .points b { display: block; }
+  .points span { color: var(--muted); font-size: 14px; }
+
+  .profile { border-radius: 20px; padding: 22px; background: linear-gradient(160deg, #1a3d61, #10263f); border: 1px solid var(--line2); box-shadow: 0 30px 80px #02101fcc; }
+  .profile .head { display: flex; gap: 14px; align-items: center; }
+  .avatar { width: 56px; height: 56px; border-radius: 16px; display: grid; place-items: center; font-weight: 800; font-size: 22px; background: linear-gradient(135deg, var(--copper), #d98c6a); color: #2b1d17; }
+  .profile .name { font-size: 22px; font-weight: 800; letter-spacing: -.02em; }
+  .profile .email { color: var(--muted); font-size: 14px; }
+  .verified { color: var(--green); font-weight: 700; font-size: 12px; }
+  .methods { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+  .method { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 650; padding: 6px 10px; border-radius: 9px; background: #0d2239; border: 1px solid var(--line); }
+  .method.later { border-style: dashed; color: var(--faint); }
+  .method i { width: 8px; height: 8px; border-radius: 50%; background: var(--green); }
+  .method.later i { background: var(--faint); }
+  .holdings { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 16px; }
+  .holdings div { background: #0d2239; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+  .holdings b { display: block; font-size: 18px; }
+  .holdings span { font-size: 12px; color: var(--muted); }
+  .nft { display: flex; align-items: center; gap: 12px; margin-top: 14px; padding: 12px; border-radius: 12px; border: 1px solid #7a5238; background: linear-gradient(135deg, #3b2a20, #24314a); }
+  .nft .token { width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; font-weight: 800; background: var(--copper); color: #2b1d17; }
+  .nft small { color: var(--muted); display: block; font-size: 12px; }
+  .example { text-align: right; font-size: 11px; color: var(--faint); margin-top: 10px; }
+
+  /* hub */
+  .hub { display: grid; grid-template-columns: 1fr 1.2fr; gap: 26px; align-items: center; }
+  @media (max-width: 860px) { .hub { grid-template-columns: 1fr; } }
+  .hub svg { width: 100%; height: auto; }
+  .legend { display: grid; gap: 12px; }
+  .legend .row { display: flex; gap: 12px; align-items: flex-start; }
+  .legend .sw { flex: none; width: 14px; height: 14px; border-radius: 4px; margin-top: 4px; }
+  .legend p { color: var(--muted); font-size: 14px; }
+
+  /* flows */
+  .flow { display: grid; grid-template-columns: 1fr auto 1fr auto 1fr; gap: 10px; align-items: stretch; }
+  @media (max-width: 860px) { .flow { grid-template-columns: 1fr; } .flow .arrow { transform: rotate(90deg); } }
+  .arrow { align-self: center; color: var(--faint); font-size: 22px; text-align: center; }
+  .screen { border-radius: 14px; background: #0d2239; border: 1px solid var(--line); padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+  .screen .step { font-size: 11px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--faint); }
+  .screen h4 { font-size: 15px; }
+  .fake-input { border: 1px solid var(--line2); border-radius: 9px; padding: 9px 11px; font-family: var(--mono); font-size: 13px; color: var(--ice); background: #0a1b30; display: flex; justify-content: space-between; }
+  .fake-btn { border-radius: 9px; padding: 8px; text-align: center; font-weight: 700; font-size: 13px; background: var(--copper); color: #252135; }
+  .code-boxes { display: flex; gap: 6px; }
+  .code-boxes span { flex: 1; aspect-ratio: 1 / 1.15; display: grid; place-items: center; border-radius: 8px; border: 1px solid var(--line2); background: #0a1b30; font-family: var(--mono); font-size: 18px; font-weight: 700; }
+  .screen small { color: var(--muted); font-size: 12px; }
+  .ok { color: var(--green); }
+  .flow-title { display: flex; align-items: baseline; gap: 12px; margin: 30px 0 12px; }
+  .flow-title h3 { font-size: 19px; }
+  .flow-title span { color: var(--muted); font-size: 14px; }
+
+  /* rules */
+  .rule { display: flex; flex-direction: column; gap: 8px; }
+  .rule .num { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; font-weight: 800; background: var(--blue-bg); color: var(--blue); }
+  .rule h3 { font-size: 16px; }
+  .rule p { color: var(--muted); font-size: 14px; }
+  .rule .tag { margin-top: auto; align-self: flex-start; font-size: 11px; font-weight: 700; color: var(--green); background: var(--green-bg); border: 1px solid #2f7656; padding: 2px 8px; border-radius: 6px; }
+  .rule.important { border-color: #7a5238; }
+  .rule.important .num { background: var(--copper-bg); color: var(--copper); }
+
+  /* wallet tree */
+  .tree { display: grid; grid-template-columns: 180px 1fr; gap: 16px; align-items: center; }
+  @media (max-width: 860px) { .tree { grid-template-columns: 1fr; } }
+  .seed { border-radius: 14px; padding: 16px; background: #0d2239; border: 1px dashed var(--line2); text-align: center; }
+  .seed b { display: block; font-size: 15px; }
+  .seed small { color: var(--muted); }
+  .accounts { display: grid; gap: 12px; }
+  .account { display: grid; grid-template-columns: 210px 1fr; gap: 12px; align-items: center; }
+  @media (max-width: 860px) { .account { grid-template-columns: 1fr; } }
+  .stake { border-radius: 12px; padding: 10px 12px; border: 1px solid #2f6a99; background: var(--blue-bg); }
+  .stake.linked { border-color: var(--copper); box-shadow: 0 0 0 3px #efb38c22; }
+  .stake small { display: block; color: var(--muted); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; }
+  .stake .linkmark { float: right; font-size: 11px; font-weight: 800; color: var(--copper); }
+  .addrs { display: flex; flex-wrap: wrap; gap: 6px; }
+  .addrs span { font-family: var(--mono); font-size: 12px; padding: 5px 8px; border-radius: 7px; background: #0d2239; border: 1px solid var(--line); color: var(--muted); }
+  .addrs span.ent { border-style: dashed; }
+
+  .portfolio { display: grid; gap: 10px; }
+  .pf-row { display: grid; grid-template-columns: 1.3fr repeat(3, 1fr); gap: 10px; align-items: center; padding: 12px 14px; border-radius: 12px; background: #0d2239; border: 1px solid var(--line); font-size: 14px; }
+  .pf-row.total { background: linear-gradient(135deg, #1a3d61, #13304d); border-color: var(--line2); font-weight: 700; }
+  .pf-row .who { display: flex; gap: 10px; align-items: center; }
+  .pf-row .dot { width: 28px; height: 28px; border-radius: 9px; display: grid; place-items: center; font-size: 12px; font-weight: 800; color: #10263f; }
+  .pf-row small { color: var(--muted); display: block; font-size: 12px; font-weight: 500; }
+  .num-r { text-align: right; font-variant-numeric: tabular-nums; }
+
+  .testwallets { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+  @media (max-width: 860px) { .testwallets { grid-template-columns: repeat(2, 1fr); } }
+  .tw { border-radius: 14px; padding: 14px; background: #0d2239; border: 1px solid var(--line); display: flex; flex-direction: column; gap: 6px; }
+  .tw .dot { width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; font-weight: 800; color: #10263f; }
+  .tw b { font-size: 15px; }
+  .tw small { color: var(--muted); font-size: 12px; }
+
+  /* nft */
+  .resolve { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .resolve .node { padding: 10px 14px; border-radius: 12px; background: #0d2239; border: 1px solid var(--line); font-size: 14px; }
+  .resolve .node small { display: block; color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .08em; font-weight: 700; }
+  .resolve .node.hl { border-color: var(--copper); background: var(--copper-bg); }
+  .resolve .to { color: var(--faint); }
+  .model { position: relative; display: flex; flex-direction: column; gap: 12px; cursor: pointer; transition: border-color .15s, box-shadow .15s; }
+  .model:hover { border-color: var(--line2); }
+  .model.chosen { border-color: var(--copper); box-shadow: 0 0 0 3px #efb38c33; }
+  .model .letter { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; font-weight: 900; font-size: 18px; background: var(--blue-bg); color: var(--blue); }
+  .model.chosen .letter { background: var(--copper); color: #2b1d17; }
+  .model h3 { font-size: 19px; }
+  .model .story { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 13px; }
+  .model .story span { padding: 5px 9px; border-radius: 8px; background: #0d2239; border: 1px solid var(--line); }
+  .pros { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; font-size: 14px; }
+  .pros li { display: flex; gap: 8px; }
+  .pros .p { color: var(--green); font-weight: 800; }
+  .pros .c { color: var(--red); font-weight: 800; }
+  .pick { align-self: flex-start; }
+  .rec { font-size: 11px; font-weight: 800; color: #252135; background: var(--copper); padding: 2px 8px; border-radius: 6px; position: absolute; top: 18px; right: 18px; }
+
+  .calc { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items: center; }
+  @media (max-width: 860px) { .calc { grid-template-columns: 1fr; } }
+  .calc label { display: block; font-size: 13px; color: var(--muted); font-weight: 650; margin-bottom: 6px; }
+  .calc input[type=range] { width: 100%; accent-color: var(--copper); }
+  .calc .val { font-size: 15px; font-weight: 700; }
+  .calc .result { text-align: center; padding: 18px; border-radius: 14px; background: #0d2239; border: 1px solid var(--line); }
+  .calc .big { font-size: 40px; font-weight: 800; letter-spacing: -.03em; color: var(--copper); font-variant-numeric: tabular-nums; }
+  .calc .result small { color: var(--muted); display: block; }
+  .split { display: flex; height: 10px; border-radius: 99px; overflow: hidden; margin-top: 12px; }
+  .split i:first-child { background: var(--copper); }
+  .split i:last-child { background: var(--blue); }
+  .split-legend { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-top: 6px; }
+
+  /* database */
+  .db { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; align-items: stretch; }
+  @media (max-width: 860px) { .db { grid-template-columns: 1fr; } }
+  .db .card h3 { font-size: 17px; margin: 8px 0 6px; }
+  .db .card p { color: var(--muted); font-size: 14px; }
+  .db .cmd { margin-top: 10px; font-family: var(--mono); font-size: 12px; padding: 7px 10px; border-radius: 8px; background: #0a1b30; border: 1px solid var(--line); color: var(--ice); }
+  .contract { text-align: center; padding: 14px; border-radius: 14px; border: 1px dashed var(--line2); color: var(--muted); margin-bottom: 14px; }
+  .contract b { color: #fff; }
+  .tables { display: flex; flex-wrap: wrap; gap: 8px; }
+  .tables span { font-family: var(--mono); font-size: 12px; padding: 6px 10px; border-radius: 8px; background: #0d2239; border: 1px solid var(--line); }
+  .tables span.later { border-style: dashed; color: var(--faint); }
+
+  /* roadmap */
+  .road { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; counter-reset: phase; }
+  @media (max-width: 960px) { .road { grid-template-columns: repeat(2, 1fr); } }
+  .phase { position: relative; padding: 16px; border-radius: 14px; background: #0d2239; border: 1px solid var(--line); display: flex; flex-direction: column; gap: 8px; }
+  .phase .ph { font-size: 11px; font-weight: 800; letter-spacing: .1em; color: var(--faint); text-transform: uppercase; }
+  .phase h3 { font-size: 15px; }
+  .phase p { color: var(--muted); font-size: 13px; }
+  .phase.next { border-color: var(--copper); background: linear-gradient(160deg, #2c2a33, #0d2239); }
+  .phase.next .ph { color: var(--copper); }
+  .phase .click { margin-top: auto; font-size: 12px; color: var(--ice); border-top: 1px solid var(--line); padding-top: 8px; }
+
+  /* decisions */
+  .decision { display: grid; gap: 14px; scroll-margin-top: 120px; }
+  .decision + .decision { margin-top: 18px; }
+  .decision .dhead { display: flex; gap: 14px; align-items: flex-start; }
+  .decision .dnum { flex: none; width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center; font-weight: 800; background: var(--copper-bg); color: var(--copper); border: 1px solid #7a5238; }
+  .decision.answered .dnum { background: var(--green-bg); color: var(--green); border-color: #2f7656; }
+  .decision h3 { font-size: 19px; letter-spacing: -.01em; }
+  .decision .why { color: var(--muted); font-size: 14px; margin-top: 4px; }
+  .options { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+  .option { position: relative; display: flex; flex-direction: column; gap: 4px; padding: 14px; border-radius: 12px; background: #0d2239; border: 1px solid var(--line); cursor: pointer; transition: border-color .15s, background .15s; }
+  .option:hover { border-color: var(--line2); }
+  .option input { position: absolute; opacity: 0; pointer-events: none; }
+  .option b { font-size: 15px; }
+  .option span { color: var(--muted); font-size: 13px; }
+  .option .recommended { font-style: normal; order: -1; align-self: flex-start; margin-bottom: 2px; font-size: 10px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--copper); border: 1px solid #7a5238; padding: 1px 6px; border-radius: 5px; }
+  .option:has(input:checked) { border-color: var(--copper); background: linear-gradient(160deg, #2e2a33, #0d2239); box-shadow: 0 0 0 3px #efb38c26; }
+  .option:has(input:focus-visible) { outline: 2px solid var(--blue); outline-offset: 2px; }
+  textarea { width: 100%; min-height: 64px; resize: vertical; border-radius: 10px; border: 1px solid var(--line); background: #0a1b30; color: #f4f9ff; padding: 10px 12px; font: inherit; font-size: 14px; }
+  textarea::placeholder { color: var(--faint); }
+  .savebar { position: sticky; bottom: 16px; margin-top: 26px; display: flex; align-items: center; gap: 14px; padding: 14px 18px; border-radius: 14px; background: #13304dee; backdrop-filter: blur(8px); border: 1px solid var(--line2); box-shadow: 0 18px 50px #02101fcc; }
+  .savebar p { color: var(--muted); font-size: 14px; flex: 1; }
+  .savebar b { color: #fff; }
+  footer { color: var(--faint); font-size: 13px; padding: 60px 0 40px; }
+</style>
+</head>
+<body>
+
+<div class="bar">
+  <div class="wrap">
+    <div class="bar-row">
+      <a class="back" href="/drafts">← Drafts</a>
+      <span class="bar-title">Profiles</span>
+      <span class="chip copper" id="status-chip">Needs your decisions</span>
+      <span class="spacer"></span>
+      <span class="progress"><span class="dots" id="dots"></span><span id="progress-text">0 of 5 decided</span></span>
+      <span class="saved" id="saved"></span>
+      <button class="btn primary" id="save" type="button" disabled>Save answers</button>
+    </div>
+    <nav class="tabs" id="tabs">
+      <a href="#overview">Overview</a>
+      <a href="#signin">Signing in</a>
+      <a href="#rules">Rules</a>
+      <a href="#wallets">Wallets &amp; portfolio</a>
+      <a href="#nft">Username NFT</a>
+      <a href="#database">Database</a>
+      <a href="#roadmap">Roadmap</a>
+      <a href="#decisions">Decisions</a>
+    </nav>
+  </div>
+</div>
+
+<main class="wrap">
+
+  <!-- OVERVIEW -->
+  <section id="overview" class="hero">
+    <div>
+      <div class="eyebrow">Draft · 20 Nov 2026</div>
+      <h1>A profile is <em>a person</em>, not a wallet.</h1>
+      <p class="lede">Created with an email, found by a username, signed in to with whatever is convenient. Wallets are added, never required. cardafin never holds a private key.</p>
+      <ul class="points">
+        <li><span class="n">1</span><div><b>Email is the foundation</b><span>People lose wallets. They don't lose their email.</span></div></li>
+        <li><span class="n">2</span><div><b>Many ways in, one profile</b><span>Email, any number of wallets, and Google later.</span></div></li>
+        <li><span class="n">3</span><div><b>Everything your wallets hold</b><span>Every address and UTxO of every linked wallet, in one place.</span></div></li>
+        <li><span class="n">4</span><div><b>A username you can carry</b><span>Claimable as a free identity NFT, findable on chain.</span></div></li>
+      </ul>
+    </div>
+    <div>
+      <div class="profile">
+        <div class="head">
+          <div class="avatar">A</div>
+          <div>
+            <div class="name">@ajay</div>
+            <div class="email">ajay@example.com · <span class="verified">✓ verified</span></div>
+          </div>
+        </div>
+        <div class="methods">
+          <span class="method"><i></i>Email</span>
+          <span class="method"><i></i>Lace · stake1…9xk</span>
+          <span class="method"><i></i>Eternl · stake1…q4p</span>
+          <span class="method"><i></i>Eternl · stake1…m2d</span>
+          <span class="method later"><i></i>Google · later</span>
+        </div>
+        <div class="holdings">
+          <div><b>1,204.5</b><span>ADA</span></div>
+          <div><b>12</b><span>tokens</span></div>
+          <div><b>3</b><span>NFTs</span></div>
+        </div>
+        <div class="nft">
+          <div class="token">@</div>
+          <div><b>@ajay</b><small>Identity NFT · held by stake1…9xk</small></div>
+        </div>
+      </div>
+      <div class="example">Example profile — made-up values</div>
+    </div>
+  </section>
+
+  <!-- SIGN IN -->
+  <section id="signin">
+    <div class="eyebrow">Signing in</div>
+    <h2 class="title">One profile, many ways in.</h2>
+    <p class="intro">Email, wallets and Google are all just sign-in methods attached to the profile. Any of them gets you in; the profile is what stays the same.</p>
+
+    <div class="card mt hub">
+      <svg viewBox="0 0 420 300" role="img" aria-label="A profile in the middle, connected to email, three wallets and Google">
+        <defs>
+          <radialGradient id="pg" cx="50%" cy="40%"><stop offset="0" stop-color="#2a5a86"/><stop offset="1" stop-color="#15324f"/></radialGradient>
+        </defs>
+        <g stroke-width="2" fill="none">
+          <line x1="210" y1="150" x2="80" y2="60" stroke="#efb38c" stroke-width="3"/>
+          <line x1="210" y1="150" x2="340" y2="60" stroke="#72bbec"/>
+          <line x1="210" y1="150" x2="370" y2="160" stroke="#72bbec"/>
+          <line x1="210" y1="150" x2="320" y2="255" stroke="#72bbec"/>
+          <line x1="210" y1="150" x2="70" y2="235" stroke="#6f8dab" stroke-dasharray="5 6"/>
+        </g>
+        <circle cx="210" cy="150" r="54" fill="url(#pg)" stroke="#4f82b3" stroke-width="2"/>
+        <text x="210" y="146" text-anchor="middle" fill="#fff" font-weight="800" font-size="17">Profile</text>
+        <text x="210" y="166" text-anchor="middle" fill="#9db8d3" font-size="12">@ajay</text>
+        <g font-size="12" font-weight="700">
+          <rect x="12" y="34" width="140" height="50" rx="12" fill="#3b2a20" stroke="#efb38c"/>
+          <text x="82" y="56" text-anchor="middle" fill="#efb38c">Email</text>
+          <text x="82" y="73" text-anchor="middle" fill="#d8b59c" font-weight="500" font-size="11">foundation · required</text>
+          <rect x="290" y="38" width="104" height="44" rx="12" fill="#15395a" stroke="#72bbec"/>
+          <text x="342" y="65" text-anchor="middle" fill="#d3eaff">Wallet 1</text>
+          <rect x="322" y="138" width="96" height="44" rx="12" fill="#15395a" stroke="#72bbec"/>
+          <text x="370" y="165" text-anchor="middle" fill="#d3eaff">Wallet 2</text>
+          <rect x="272" y="232" width="100" height="44" rx="12" fill="#15395a" stroke="#72bbec"/>
+          <text x="322" y="259" text-anchor="middle" fill="#d3eaff">Wallet 3 …</text>
+          <rect x="14" y="212" width="112" height="46" rx="12" fill="#0d2239" stroke="#6f8dab" stroke-dasharray="5 5"/>
+          <text x="70" y="233" text-anchor="middle" fill="#9db8d3">Google</text>
+          <text x="70" y="249" text-anchor="middle" fill="#6f8dab" font-weight="500" font-size="11">later</text>
+        </g>
+      </svg>
+      <div class="legend">
+        <div class="row"><span class="sw" style="background:var(--copper)"></span><div><b>Email — the foundation.</b><p>Every profile has at least one verified email. It is how you get back in when a wallet is lost.</p></div></div>
+        <div class="row"><span class="sw" style="background:var(--blue)"></span><div><b>Wallets — as many as you like.</b><p>Each is added by signing a message with it. No private key ever reaches cardafin.</p></div></div>
+        <div class="row"><span class="sw" style="background:#0d2239;border:1px dashed var(--faint)"></span><div><b>Google — later.</b><p>Signs you in to the profile with the same verified email.</p></div></div>
+      </div>
+    </div>
+
+    <div class="flow-title"><h3>Sign in with email</h3><span>If the email is new, this same flow is sign-up.</span></div>
+    <div class="flow">
+      <div class="screen">
+        <span class="step">Step 1</span><h4>Your email</h4>
+        <div class="fake-input"><span>ajay@example.com</span></div>
+        <div class="fake-btn">Send me a code</div>
+        <small>Same answer whether or not the email is registered.</small>
+      </div>
+      <div class="arrow">→</div>
+      <div class="screen">
+        <span class="step">Step 2</span><h4>Enter the 6-digit code</h4>
+        <div class="code-boxes"><span>4</span><span>8</span><span>1</span><span>0</span><span>9</span><span>2</span></div>
+        <small>Expires in 10 minutes · works once · 5 tries.</small>
+        <small>In the test setup it lands in the <b>test inbox</b> in the console.</small>
+      </div>
+      <div class="arrow">→</div>
+      <div class="screen">
+        <span class="step">Step 3 · new profiles only</span><h4>Pick your username</h4>
+        <div class="fake-input"><span>@ajay</span><span class="ok">✓ available</span></div>
+        <div class="fake-btn">Create profile</div>
+        <small>Then you're in, and can add wallets.</small>
+      </div>
+    </div>
+
+    <div class="flow-title"><h3>Add a wallet</h3><span>While signed in. Any number of times.</span></div>
+    <div class="flow">
+      <div class="screen">
+        <span class="step">Step 1</span><h4>“Add a wallet”</h4>
+        <div class="fake-input"><span>Lace · Eternl · Cardafin Test</span></div>
+        <small>Any CIP-30 wallet the browser has.</small>
+      </div>
+      <div class="arrow">→</div>
+      <div class="screen">
+        <span class="step">Step 2</span><h4>Sign a <code>link</code> message</h4>
+        <div class="fake-input"><span>…wants you to link your wallet</span></div>
+        <small>A fresh signature, from the wallet being added. Free; moves nothing.</small>
+      </div>
+      <div class="arrow">→</div>
+      <div class="screen">
+        <span class="step">Step 3</span><h4>Linked</h4>
+        <div class="fake-input"><span>stake1…q4p</span><span class="ok">✓ linked</span></div>
+        <small>Now it can sign you in too, and its holdings show on your profile.</small>
+      </div>
+    </div>
+    <div class="note info mt"><span class="icon">?</span><div><b>A wallet that isn't linked to any profile yet</b> — should it be able to create one on its own? That's decision 3. <a class="decide-link" href="#d-wallet-signup">Answer decision 3 ↓</a></div></div>
+  </section>
+
+  <!-- RULES -->
+  <section id="rules">
+    <div class="eyebrow">Rules</div>
+    <h2 class="title">Six rules that keep profiles safe.</h2>
+    <p class="intro">Each one gets a test that fails if the rule is ever removed.</p>
+    <div class="grid3 mt">
+      <div class="card rule"><span class="num">1</span><h3>Always an email</h3><p>A profile always has a verified email. The last one can't be removed.</p><span class="tag">tested</span></div>
+      <div class="card rule important"><span class="num">2</span><h3>One method, one profile</h3><p>A wallet or email already on another profile is refused. Never silently merged, never silently moved.</p><span class="tag">tested</span></div>
+      <div class="card rule"><span class="num">3</span><h3>Wallets prove themselves</h3><p>Adding a wallet needs a fresh signature from that wallet. Being signed in isn't enough.</p><span class="tag">tested</span></div>
+      <div class="card rule"><span class="num">4</span><h3>Emails prove themselves</h3><p>Adding another email needs the code sent to that email.</p><span class="tag">tested</span></div>
+      <div class="card rule"><span class="num">5</span><h3>Google must vouch</h3><p>Google signs you in to an existing profile only if Google says the email is verified.</p><span class="tag">tested</span></div>
+      <div class="card rule important"><span class="num">6</span><h3>Hints only after proof</h3><p>“You also have wallet stake1…9xk” is shown only once you're signed in. Before that, anyone could learn which wallets belong to an email.</p><span class="tag">tested</span></div>
+    </div>
+  </section>
+
+  <!-- WALLETS -->
+  <section id="wallets">
+    <div class="eyebrow">Wallets &amp; portfolio</div>
+    <h2 class="title">What “one wallet” really is.</h2>
+    <p class="intro">A wallet app holds one recovery phrase, which can hold several <b>accounts</b>. Each account has its own stake address, and all of its addresses share it. Nothing on chain says two stake addresses belong to the same phrase, so <b>the profile</b> is what ties them together: each stake address is linked by signing.</p>
+
+    <div class="card mt tree">
+      <div class="seed"><b>Recovery phrase</b><small>24 words · stays in the wallet</small></div>
+      <div class="accounts">
+        <div class="account">
+          <div class="stake linked"><span class="linkmark">LINKED</span><small>Account 1</small><span class="mono">stake1…9xk</span></div>
+          <div class="addrs"><span>addr1…7fa</span><span>addr1…k2q</span><span>addr1…p0c</span><span>addr1…w8e</span><span class="ent">addr1v…3nd · enterprise</span></div>
+        </div>
+        <div class="account">
+          <div class="stake linked"><span class="linkmark">LINKED</span><small>Account 2</small><span class="mono">stake1…q4p</span></div>
+          <div class="addrs"><span>addr1…r5t</span><span>addr1…c9j</span></div>
+        </div>
+        <div class="account">
+          <div class="stake"><small>Account 3</small><span class="mono">stake1…m7u</span></div>
+          <div class="addrs"><span>addr1…x1b</span><span style="border-style:dashed;color:var(--faint)">not linked, so not shown</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="grid2 mt">
+      <div class="note info"><span class="icon">1</span><div><b>Base addresses come in one query.</b> They all carry the stake key, so the chain can list every one of them for a stake address.</div></div>
+      <div class="note info"><span class="icon">2</span><div><b>Enterprise addresses don't.</b> They have no stake part, so they're collected from the wallet itself (<code>getUsedAddresses</code>) when it's linked.</div></div>
+    </div>
+
+    <div class="flow-title"><h3>On the profile page</h3><span>A total, then one row per linked wallet.</span></div>
+    <div class="portfolio">
+      <div class="pf-row total"><div class="who"><div>All wallets<small>3 stake addresses · 11 addresses</small></div></div><div class="num-r">1,204.5 ADA</div><div class="num-r">12 tokens</div><div class="num-r">3 NFTs</div></div>
+      <div class="pf-row"><div class="who"><span class="dot" style="background:#72bbec">L</span><div>Lace · stake1…9xk<small>5 addresses · 4.6 ADA held as min-ADA</small></div></div><div class="num-r">880.0 ADA</div><div class="num-r">9 tokens</div><div class="num-r">2 NFTs</div></div>
+      <div class="pf-row"><div class="who"><span class="dot" style="background:#6fd3a2">E</span><div>Eternl · stake1…q4p<small>4 addresses</small></div></div><div class="num-r">300.5 ADA</div><div class="num-r">3 tokens</div><div class="num-r">1 NFT</div></div>
+      <div class="pf-row"><div class="who"><span class="dot" style="background:#efb38c">E</span><div>Eternl · stake1…m2d<small>2 addresses</small></div></div><div class="num-r">24.0 ADA</div><div class="num-r">—</div><div class="num-r">—</div></div>
+    </div>
+
+    <div class="flow-title"><h3>In the test setup: five test wallets</h3><span>Throwaway recovery phrases, real key derivation, a seeded test ledger.</span></div>
+    <div class="testwallets">
+      <div class="tw"><span class="dot" style="background:#72bbec">A</span><b>Alice</b><small>Lots of ADA, a few tokens. 2 accounts.</small></div>
+      <div class="tw"><span class="dot" style="background:#6fd3a2">B</span><b>Bob</b><small>NFT collector, many UTxOs.</small></div>
+      <div class="tw"><span class="dot" style="background:#efb38c">C</span><b>Carol</b><small>Uses enterprise addresses.</small></div>
+      <div class="tw"><span class="dot" style="background:#c6a4f2">D</span><b>Dave</b><small>Empty: a brand-new wallet.</small></div>
+      <div class="tw"><span class="dot" style="background:#f08a9c">E</span><b>Erin</b><small>Mainnet id, for wrong-network tests.</small></div>
+    </div>
+  </section>
+
+  <!-- NFT -->
+  <section id="nft">
+    <div class="eyebrow">Username NFT · separate module</div>
+    <h2 class="title">Your username, findable on chain.</h2>
+    <p class="intro">Once a profile has a wallet, its username can be minted as an NFT to that wallet, free to the user. Anyone can then resolve a name without asking cardafin:</p>
+    <div class="card mt resolve">
+      <div class="node hl"><small>Name</small>@ajay</div><span class="to">→</span>
+      <div class="node"><small>Asset</small>policy <span class="mono">9f2c…</span> + <span class="mono">ajay</span></div><span class="to">→</span>
+      <div class="node"><small>Held at</small><span class="mono">addr1…7fa</span></div><span class="to">→</span>
+      <div class="node"><small>Stake address</small><span class="mono">stake1…9xk</span></div><span class="to">→</span>
+      <div class="node hl"><small>Profile</small>@ajay</div>
+    </div>
+
+    <div class="flow-title"><h3>What the NFT means</h3><span>This decides everything downstream. Click one to choose it.</span></div>
+    <div class="grid2">
+      <div class="card model" data-model="a" tabindex="0">
+        <span class="rec">Recommended</span>
+        <div class="letter">A</div>
+        <h3>The profile owns the name; the NFT is a card that proves it</h3>
+        <div class="story"><span>NFT sent to someone else</span><span>→</span><span>name stays with the profile; that NFT is marked stale</span></div>
+        <ul class="pros">
+          <li><span class="p">+</span>Fits “email is the foundation”</li>
+          <li><span class="p">+</span>A lost or hacked wallet doesn't cost you your name</li>
+          <li><span class="p">+</span>Email-only users still have a username</li>
+          <li><span class="c">−</span>cardafin's database is the final word, not the chain</li>
+        </ul>
+        <button class="btn pick" type="button">Choose A</button>
+      </div>
+      <div class="card model" data-model="b" tabindex="0">
+        <div class="letter">B</div>
+        <h3>Whoever holds the NFT owns the name (like ADA Handle)</h3>
+        <div class="story"><span>NFT sent to someone else</span><span>→</span><span>the name moves with it</span></div>
+        <ul class="pros">
+          <li><span class="p">+</span>The chain is the final word: fully portable</li>
+          <li><span class="p">+</span>Names can be traded</li>
+          <li><span class="c">−</span>A lost or hacked wallet loses the name</li>
+          <li><span class="c">−</span>Email-only users have no name until they link a wallet</li>
+        </ul>
+        <button class="btn pick" type="button">Choose B</button>
+      </div>
+    </div>
+
+    <div class="flow-title"><h3>What “free” costs cardafin</h3><span>On mainnet. Move the slider.</span></div>
+    <div class="card calc">
+      <div>
+        <label for="users">Users who claim their NFT</label>
+        <input id="users" type="range" min="0" max="100" value="40">
+        <div class="val" id="users-val"></div>
+        <label for="perUser" style="margin-top:16px">ADA per NFT</label>
+        <input id="perUser" type="range" min="12" max="20" value="15">
+        <div class="val" id="per-val"></div>
+        <p class="intro" style="font-size:13px">Each NFT must sit in a UTxO holding ~1.2–1.5 ADA (min-ADA), plus ~0.2 ADA in fees. The min-ADA goes to the user's wallet with the NFT: it is given away, not burned.</p>
+      </div>
+      <div class="result">
+        <div class="big" id="total"></div>
+        <small>ADA paid by cardafin in total</small>
+        <div class="split"><i id="split-minada"></i><i id="split-fee"></i></div>
+        <div class="split-legend"><span id="leg-minada"></span><span id="leg-fee"></span></div>
+      </div>
+    </div>
+    <div class="grid2 mt">
+      <div class="note warn"><span class="icon">!</span><div><b>Privacy.</b> Minting <code>@ajay</code> to a wallet links that name to the wallet's whole history, publicly and for good. So it should be opt-in, per wallet, and the button should say so.</div></div>
+      <div class="note info"><span class="icon">i</span><div><b>The policy stays open</b>, because new users keep arriving, so it can't be time-locked. Uniqueness rests on cardafin's policy key plus the database refusing duplicates. CIP-25 metadata is the least machinery.</div></div>
+    </div>
+    <a class="decide-link" href="#d-nft-meaning">Answer decisions 1 and 2 ↓</a>
+  </section>
+
+  <!-- DATABASE -->
+  <section id="database">
+    <div class="eyebrow">Database</div>
+    <h2 class="title">Postgres for real, SQLite for tests — and both tested.</h2>
+    <p class="intro">SQLite and Postgres disagree on details (types, case, error codes), so tests on SQLite alone would let Postgres bugs through. One set of storage tests runs against both.</p>
+    <div class="contract mt"><b>One storage contract test suite</b> — the same tests, every adapter</div>
+    <div class="db">
+      <div class="card"><span class="chip green">every npm test</span><h3>SQLite</h3><p>Node's built-in <code>node:sqlite</code>. Nothing to install; <code>npm test</code> still runs from a clean clone.</p><div class="cmd">npm test</div></div>
+      <div class="card"><span class="chip blue">checked on this machine</span><h3>Real Postgres 16, throwaway</h3><p>Started inside the project on a private socket: no root, no port, removed afterwards.</p><div class="cmd">npm run test:postgres</div></div>
+      <div class="card"><span class="chip copper">production</span><h3>Postgres</h3><p>Through the <code>pg</code> driver, in <code>src/adapters/postgres/</code>. The only new npm dependency.</p><div class="cmd">DATABASE_URL=postgres://…</div></div>
+    </div>
+    <div class="flow-title"><h3>Tables</h3><span>Timestamps as integer milliseconds; numbered migrations.</span></div>
+    <div class="tables">
+      <span>profiles</span><span>profile_emails</span><span>profile_wallets</span><span>usernames</span><span>sessions</span><span>email_codes</span><span>oauth_links</span><span class="later">username_nfts · later</span>
+    </div>
+    <div class="note info mt"><span class="icon">?</span><div><b>Sessions:</b> the original plan was stateless JWT tokens. With a database, a random token in a cookie, checked against the database, is simpler, and sign-out takes effect instantly. <a class="decide-link" href="#d-sessions">Answer decision 5 ↓</a></div></div>
+  </section>
+
+  <!-- ROADMAP -->
+  <section id="roadmap">
+    <div class="eyebrow">Roadmap</div>
+    <h2 class="title">Six steps, each one clickable.</h2>
+    <p class="intro">Every step ends with its module tests, the storage tests on both databases, a browser test, and something you can try in the console.</p>
+    <div class="road mt">
+      <div class="phase next"><span class="ph">Step 1 · next</span><h3>Database foundation</h3><p>Storage contracts, SQLite + Postgres, migrations, test inbox.</p><span class="click">Try: the test inbox in the console</span></div>
+      <div class="phase next"><span class="ph">Step 2 · next</span><h3>Email sign-in &amp; profile</h3><p>Code by email, username, profile page.</p><span class="click">Try: sign up with an email, pick @you</span></div>
+      <div class="phase"><span class="ph">Step 3</span><h3>Link wallets</h3><p>Add wallets by signing; sign in with a linked wallet.</p><span class="click">Try: link the test wallet</span></div>
+      <div class="phase"><span class="ph">Step 4</span><h3>Five test wallets &amp; portfolio</h3><p>Real derivation, seeded ledger, holdings on the profile.</p><span class="click">Try: Alice + Bob on one profile</span></div>
+      <div class="phase"><span class="ph">Step 5</span><h3>Username NFT</h3><p>Mint to a linked wallet; resolve a name on chain.</p><span class="click">Try: claim @you</span></div>
+      <div class="phase"><span class="ph">Step 6</span><h3>Google</h3><p>A fake Google in the test setup; the real one outside.</p><span class="click">Try: “Continue with Google”</span></div>
+    </div>
+  </section>
+
+  <!-- DECISIONS -->
+  <section id="decisions">
+    <div class="eyebrow">Decisions</div>
+    <h2 class="title">Five answers before building.</h2>
+    <p class="intro">Pick one option for each (the recommended one is marked) and add a note if you like. <b>Save answers</b> writes them into the project, so the next step starts from them.</p>
+    <div id="decision-list" class="mt"></div>
+    <div class="savebar">
+      <p id="savebar-text">Nothing saved yet.</p>
+      <button class="btn primary" id="save2" type="button" disabled>Save answers</button>
+    </div>
+  </section>
+
+  <footer>Draft artifact · <code>web/drafts/profile-plan.html</code> · answers saved to <code>docs/drafts/profile-plan.answers.json</code></footer>
+</main>
+
+<script type="module">
+const DRAFT = 'profile-plan';
+
+const DECISIONS = [
+  {
+    id: 'nft-meaning', title: 'What does the username NFT mean?',
+    why: 'Decides whether the chain or the profile has the final word on who owns a name.',
+    options: [
+      { id: 'a', title: 'A · Profile owns the name', text: 'The NFT is a verifiable card. Sending it away doesn’t move the name.', recommended: true },
+      { id: 'b', title: 'B · Holder owns the name', text: 'Like ADA Handle: the name moves with the NFT.' },
+      { id: 'later', title: 'Decide later', text: 'Build steps 1–4 first; settle this before step 5.' },
+    ],
+  },
+  {
+    id: 'nft-cost', title: 'Who pays, and is minting opt-in?',
+    why: 'About 1.5 ADA per user on mainnet, and minting ties the name to that wallet’s history in public.',
+    options: [
+      { id: 'cardafin-optin', title: 'cardafin pays · opt-in per wallet', text: 'The user presses “Claim my NFT” and picks which wallet.', recommended: true },
+      { id: 'cardafin-auto', title: 'cardafin pays · automatic', text: 'Minted to the first linked wallet without asking.' },
+      { id: 'user-pays', title: 'The user pays', text: 'Their wallet signs and pays the ~1.5 ADA.' },
+      { id: 'not-now', title: 'Not now: park it', text: 'No free NFTs yet. Revisit once Hydra can make them free to issue.' },
+    ],
+  },
+  {
+    id: 'wallet-signup', title: 'Can a wallet with no profile sign up on its own?',
+    why: 'Whether email stays the foundation, or a wallet alone can create a profile.',
+    options: [
+      { id: 'email-first', title: 'No: email first, then link', text: '“Sign in with email first, and we’ll link this wallet.”', recommended: true },
+      { id: 'wallet-then-email', title: 'Yes, but ask for an email at once', text: 'The profile isn’t complete until an email is verified.' },
+      { id: 'wallet-only', title: 'Yes, email optional', text: 'Wallet-only profiles are allowed.' },
+    ],
+  },
+  {
+    id: 'username-change', title: 'Can a username be changed?',
+    why: 'With an NFT behind it, a change means burning one NFT and minting another.',
+    options: [
+      { id: 'rarely', title: 'Rarely: once every 30 days', text: 'The old name is held for a while so nobody grabs it at once.', recommended: true },
+      { id: 'never', title: 'Never', text: 'Pick carefully; support can fix mistakes.' },
+      { id: 'anytime', title: 'Any time', text: 'Simplest for users, busiest on chain.' },
+    ],
+  },
+  {
+    id: 'sessions', title: 'How should sessions work?',
+    why: 'The original brief planned JWTs; a database changes the trade-off.',
+    options: [
+      { id: 'cookie-db', title: 'Cookie + database', text: 'A random token in an HttpOnly cookie; sign-out works instantly.', recommended: true },
+      { id: 'jwt', title: 'JWT, as first planned', text: 'No database read per request; revocation needs a deny-list.' },
+    ],
+  },
+];
+
+const state = { answers: {}, saved: JSON.stringify({}), savedAt: undefined, file: undefined };
+const $ = (s) => document.querySelector(s);
+
+function render() {
+  const list = $('#decision-list');
+  list.replaceChildren();
+  DECISIONS.forEach((d, i) => {
+    const card = document.createElement('div');
+    card.className = 'card decision';
+    card.id = `d-${d.id}`;
+    card.innerHTML = `
+      <div class="dhead"><span class="dnum">${i + 1}</span><div><h3></h3><p class="why"></p></div></div>
+      <div class="options"></div>
+      <textarea placeholder="Anything to add? (optional)"></textarea>`;
+    card.querySelector('h3').textContent = d.title;
+    card.querySelector('.why').textContent = d.why;
+    const options = card.querySelector('.options');
+    for (const o of d.options) {
+      const label = document.createElement('label');
+      label.className = 'option';
+      label.innerHTML = `<input type="radio" name="${d.id}" value="${o.id}"><b></b><span></span>${o.recommended ? '<em class="recommended">Recommended</em>' : ''}`;
+      label.querySelector('b').textContent = o.title;
+      label.querySelector('span').textContent = o.text;
+      const input = label.querySelector('input');
+      input.checked = state.answers[d.id]?.choice === o.id;
+      input.addEventListener('change', () => choose(d.id, o.id));
+      options.append(label);
+    }
+    const note = card.querySelector('textarea');
+    note.value = state.answers[d.id]?.note ?? '';
+    note.addEventListener('input', () => {
+      state.answers[d.id] = { ...state.answers[d.id], note: note.value };
+      update();
+    });
+    list.append(card);
+  });
+  update();
+}
+
+function choose(id, choice) {
+  state.answers[id] = { ...state.answers[id], choice };
+  const radio = document.querySelector(`input[name="${id}"][value="${choice}"]`);
+  if (radio) radio.checked = true;
+  update();
+}
+
+function answeredCount() {
+  return DECISIONS.filter((d) => state.answers[d.id]?.choice).length;
+}
+
+function update() {
+  const n = answeredCount();
+  $('#dots').replaceChildren(...DECISIONS.map((d) => {
+    const dot = document.createElement('i');
+    dot.className = state.answers[d.id]?.choice ? 'on' : '';
+    dot.title = d.title;
+    return dot;
+  }));
+  $('#progress-text').textContent = `${n} of ${DECISIONS.length} decided`;
+  for (const d of DECISIONS) $(`#d-${d.id}`)?.classList.toggle('answered', Boolean(state.answers[d.id]?.choice));
+  const chip = $('#status-chip');
+  chip.textContent = n === DECISIONS.length ? 'All decided' : 'Needs your decisions';
+  chip.className = `chip ${n === DECISIONS.length ? 'green' : 'copper'}`;
+  const dirty = JSON.stringify(state.answers) !== state.saved;
+  $('#save').disabled = !dirty;
+  $('#save2').disabled = !dirty;
+  $('#saved').textContent = dirty ? 'Unsaved changes' : state.savedAt ? `Saved ${new Date(state.savedAt).toLocaleTimeString()}` : '';
+  $('#savebar-text').innerHTML = dirty
+    ? '<b>Unsaved changes.</b> Save to write them into the project.'
+    : state.savedAt
+      ? `<b>Saved</b> at ${new Date(state.savedAt).toLocaleTimeString()} to <code>${state.file ?? `docs/drafts/${DRAFT}.answers.json`}</code>.`
+      : 'Nothing saved yet.';
+  for (const m of document.querySelectorAll('.model')) {
+    m.classList.toggle('chosen', state.answers['nft-meaning']?.choice === m.dataset.model);
+  }
+  try { localStorage.setItem(`draft:${DRAFT}`, JSON.stringify(state.answers)); } catch {}
+}
+
+async function save() {
+  for (const b of [$('#save'), $('#save2')]) { b.disabled = true; b.textContent = 'Saving…'; }
+  try {
+    const res = await fetch(`/drafts/api/answers/${DRAFT}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ answers: state.answers }),
+    });
+    const body = await res.json();
+    if (!res.ok) throw new Error(body.error?.message ?? res.status);
+    state.saved = JSON.stringify(state.answers);
+    state.savedAt = body.savedAt;
+    state.file = body.file;
+  } catch (error) {
+    $('#saved').textContent = `Not saved: ${error.message}`;
+  } finally {
+    for (const b of [$('#save'), $('#save2')]) b.textContent = 'Save answers';
+    update();
+  }
+}
+
+$('#save').addEventListener('click', save);
+$('#save2').addEventListener('click', save);
+document.addEventListener('keydown', (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key === 's') { e.preventDefault(); if (!$('#save').disabled) save(); }
+});
+
+for (const model of document.querySelectorAll('.model')) {
+  const pick = () => choose('nft-meaning', model.dataset.model);
+  model.addEventListener('click', pick);
+  model.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); } });
+}
+
+// cost calculator: the slider is logarithmic, 100 → 100,000 users
+const fmt = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
+function calc() {
+  const users = Math.round(10 ** (2 + (3 * $('#users').value) / 100));
+  const per = $('#perUser').value / 10;
+  const fee = 0.2;
+  const minAda = Math.max(per - fee, 0);
+  $('#users-val').textContent = `${fmt.format(users)} users`;
+  $('#per-val').textContent = `${per.toFixed(1)} ADA each (${minAda.toFixed(1)} min-ADA + ${fee.toFixed(1)} fee)`;
+  $('#total').textContent = fmt.format(users * per);
+  $('#split-minada').style.flex = String(minAda);
+  $('#split-fee').style.flex = String(fee);
+  $('#leg-minada').textContent = `${fmt.format(users * minAda)} ADA to users' wallets`;
+  $('#leg-fee').textContent = `${fmt.format(users * fee)} ADA in fees`;
+}
+$('#users').addEventListener('input', calc);
+$('#perUser').addEventListener('input', calc);
+calc();
+
+// section tabs follow the scroll
+const tabs = [...document.querySelectorAll('#tabs a')];
+const observer = new IntersectionObserver((entries) => {
+  for (const entry of entries) {
+    if (entry.isIntersecting) {
+      for (const t of tabs) t.classList.toggle('active', t.getAttribute('href') === `#${entry.target.id}`);
+    }
+  }
+}, { rootMargin: '-40% 0px -55% 0px' });
+for (const s of document.querySelectorAll('main section')) observer.observe(s);
+
+// saved answers first; unsaved edits from this browser on top
+try {
+  const res = await fetch(`/drafts/api/answers/${DRAFT}`);
+  if (res.ok) {
+    const body = await res.json();
+    state.answers = body.answers ?? {};
+    state.saved = JSON.stringify(state.answers);
+    state.savedAt = body.savedAt;
+  }
+} catch {}
+try {
+  const local = JSON.parse(localStorage.getItem(`draft:${DRAFT}`) ?? 'null');
+  if (local && typeof local === 'object') state.answers = local;
+} catch {}
+render();
+</script>
+</body>
+</html>

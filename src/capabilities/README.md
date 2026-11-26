@@ -6,9 +6,12 @@ shared table. Each folder's `README.md` is its brief.
 
 Scaffold a new one with `npm run new-capability <name> "<description>"`.
 
-All five modules here are briefs and route declarations — the implementations
-are the work. Every route answers `501 NOT_IMPLEMENTED` with a pointer to its
-own README until it is written; `npm run console:probe` shows which.
+`identity` (wallet login), `sessions`, `profiles`, `accounts` (wallet management and
+payments), `explorer` (public chain data, as a block explorer shows it) and `assets` (your
+own tokens and NFTs) are built; `networks` is a brief. The other four are briefs and route
+declarations — the implementations are the work. Every unwritten route
+answers `501 NOT_IMPLEMENTED` with a pointer to its own README;
+`npm run console:probe` shows which.
 
 ## Rules every module keeps
 

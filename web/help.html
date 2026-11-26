@@ -1,0 +1,963 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1456f0">
+<meta name="description" content="Cardano wallets in pictures: one recovery phrase, accounts, receive, change, enterprise and stake addresses, where change goes, how your balance adds up, and how staking works and where its rewards come from.">
+<title>Your Cardano wallet, in pictures · cardafin help</title>
+<link rel="icon" href="/mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/site.css">
+<!-- Diagrams are inline SVG: circles are keys, addresses and coins; arrows are derivation steps or payments. Wide and narrow versions of each; CSS shows one. -->
+<style>
+  /* Diagram hues are semantic (one per kind of thing); they are defined once here. */
+  .help {
+    --d-btc: #c2410c; --d-btc-bg: #fff1e6;
+    --d-eth: #4f46e5; --d-eth-bg: #eef0ff;
+    --d-chg: #6941c6; --d-chg-bg: #f4f0ff;
+    --d-gold: #a16207; --d-gold-bg: #fef7d8; --d-gold-line: #e3b93c;
+    --d-ink: #8a96a8;
+    width: min(100% - 40px, 1280px); margin-inline: auto;
+    display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 56px; align-items: start; padding: 40px 0 96px;
+  }
+  .toc { position: sticky; top: 88px; display: grid; gap: 4px; }
+  .toc-title { font-size: 12px; font-weight: 600; color: var(--muted); padding: 0 12px 6px; }
+  .toc a { min-height: 44px; display: flex; align-items: center; padding: 0 12px; border-radius: 8px; color: var(--muted); font-size: 15px; font-weight: 500; border-left: 2px solid transparent; }
+  .toc a:hover { color: var(--text); background: var(--tint); }
+  .toc a[aria-current="true"] { color: var(--blue); font-weight: 600; background: var(--blue-bg); border-left-color: var(--blue); }
+  @media (max-width: 960px) {
+    .help { grid-template-columns: 1fr; gap: 24px; padding-top: 28px; }
+    .toc { position: static; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 0 8px; padding: 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+    .toc-title { grid-column: 1 / -1; }
+  }
+
+  .doc-head { display: grid; gap: 12px; margin-bottom: 8px; }
+  .doc-head .lede { max-width: 60ch; }
+  section.topic { padding: 56px 0 0; scroll-margin-top: 80px; }
+  section.topic:first-of-type { padding-top: 32px; }
+  .topic h2 { font-size: clamp(24px, 3vw, 32px); font-weight: 700; letter-spacing: -.025em; line-height: 1.15; }
+  .topic .section-intro { margin: 10px 0 20px; max-width: 70ch; font-size: 17px; }
+  .topic .section-intro b { color: var(--text); }
+  .stage { container-type: inline-size; padding: 24px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); }
+  .note { max-width: 70ch; margin-top: 14px; padding: 12px 16px; border-radius: 10px; background: var(--tint); border: 1px solid var(--line); font-size: 15px; color: var(--muted); }
+  .note b { color: var(--text); }
+  .note a, .faq a, .kind a { color: var(--blue); }
+
+  /* ---- diagrams (SVG): one set drawn wide, one narrow; the container decides ---- */
+  .dg { display: block; width: 100%; height: auto; font-size: 14px; overflow: visible; }
+  .dg.narrow { display: none; max-width: 420px; margin-inline: auto; }
+  @container (max-width: 800px) { .dg.wide { display: none; } .dg.narrow { display: block; } }
+  .dg text { fill: var(--text); }
+  .dg .nd text, .dg .tx text { text-anchor: middle; }
+  .dg .b { font-weight: 700; fill: var(--text); }
+  .dg .s { fill: var(--muted); }
+  .dg .big { font-weight: 700; fill: var(--text); }
+  .dg .mn { font-family: var(--mono); }
+  .dg .path { fill: var(--amber); font-weight: 600; }
+  .dg .lbl { fill: var(--muted); font-size: 13px; }
+  .dg .lbl.path { fill: var(--amber); }
+  .nd circle { fill: var(--surface); stroke: var(--line-2); stroke-width: 2.5; }
+  .eg { fill: none; stroke: var(--d-ink); stroke-width: 2.4; stroke-linecap: round; }
+  .ah { fill: var(--d-ink); }
+  .pill rect { fill: var(--page); stroke: var(--line-2); stroke-width: 1.5; }
+  .pill text { fill: var(--text); }
+
+  .nd.phrase circle { fill: var(--red-bg); stroke: var(--red); stroke-width: 3; }
+  .nd.btc circle { fill: var(--d-btc-bg); stroke: var(--d-btc); } .eg.btc { stroke: var(--d-btc); } .ah.btc, .pill.btc .dot { fill: var(--d-btc); } .pill.btc rect { stroke: var(--d-btc); }
+  .nd.eth circle { fill: var(--d-eth-bg); stroke: var(--d-eth); } .eg.eth { stroke: var(--d-eth); } .ah.eth, .pill.eth .dot { fill: var(--d-eth); } .pill.eth rect { stroke: var(--d-eth); }
+  .nd.ada circle, .nd.acct circle { fill: var(--blue-bg); stroke: var(--blue); } .eg.ada, .eg.acct { stroke: var(--blue); } .ah.ada, .ah.acct, .pill.ada .dot { fill: var(--blue); } .pill.ada rect { stroke: var(--blue); }
+  .nd.recv circle { fill: var(--green-bg); stroke: var(--green); } .eg.recv { stroke: var(--green); } .ah.recv { fill: var(--green); }
+  .nd.chg circle { fill: var(--d-chg-bg); stroke: var(--d-chg); } .eg.chg { stroke: var(--d-chg); } .ah.chg { fill: var(--d-chg); }
+  .nd.stk circle { fill: var(--amber-bg); stroke: var(--amber); } .eg.stk { stroke: var(--amber); } .ah.stk, .pill.stk .dot { fill: var(--amber); } .pill.stk rect { stroke: var(--amber); }
+  .nd.ent circle { fill: var(--green-bg); stroke: var(--green); stroke-dasharray: 5 4; }
+  .nd.addr circle { stroke-width: 2; }
+  .nd.ghost, .eg.ghost, .pill.ghost { opacity: .55; } .eg.ghost { stroke-dasharray: 6 6; } .pill.ghost rect { stroke-dasharray: 6 6; }
+  .eg.trunk { stroke: var(--line-2); }
+  .eg.link { stroke: var(--amber); stroke-width: 2; }
+  .eg.flow { stroke: var(--text); } .ah.flow { fill: var(--text); }
+  .tx rect { fill: var(--blue-bg); stroke: var(--blue); stroke-width: 2; } .tx text { font-weight: 700; font-size: 15px; fill: var(--blue-ink); }
+  .nd.coin text { font-weight: 700; fill: var(--text); }
+  .nd.coin.mine circle { fill: var(--blue-bg); stroke: var(--blue); stroke-width: 3; }
+  .nd.coin.spent circle { fill: var(--page); stroke: var(--d-ink); stroke-dasharray: 6 5; } .nd.coin.spent text { fill: var(--muted); text-decoration: line-through; }
+  .nd.coin.theirs circle { fill: var(--surface); stroke: var(--text); }
+  .nd.coin.fee circle { fill: var(--page); stroke: var(--d-ink); stroke-dasharray: 3 3; } .nd.coin.fee text { fill: var(--muted); font-weight: 600; }
+  .nd.coin.back circle { fill: var(--d-chg-bg); stroke: var(--d-chg); stroke-width: 3.5; }
+
+  /* ---- 2. coins, not a total ---- */
+  .utxo { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; margin-top: 14px; padding: 14px 18px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); font-size: 15px; }
+  .utxo .coins { display: flex; gap: 5px; }
+  .utxo .coins i { width: 26px; height: 26px; border-radius: 50%; background: var(--blue-bg); border: 2px solid var(--blue); }
+  .utxo .coins i:nth-child(2) { width: 20px; height: 20px; align-self: center; }
+  .utxo .coins i:nth-child(3) { width: 16px; height: 16px; align-self: center; }
+  .utxo .vs { margin-left: auto; display: flex; gap: 8px; font-size: 13px; font-weight: 600; }
+  .utxo .vs span { padding: 3px 10px; border-radius: 999px; border: 1px solid var(--line-2); }
+  .utxo .vs .yes { color: var(--green); border-color: var(--green); }
+  .utxo .vs .no { color: var(--faint); text-decoration: line-through; }
+
+  /* ---- 3. the kinds of address ---- */
+  .kinds { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 14px; }
+  .kind { display: grid; gap: 14px; align-content: start; padding: 20px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); scroll-margin-top: 90px; }
+  .kind h3 { font-size: 18px; font-weight: 600; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
+  .kind h3 code { font-size: 13px; font-weight: 500; padding: 3px 8px; border-radius: 6px; background: var(--page); border: 1px solid var(--line); }
+  .keys { display: flex; align-items: center; gap: 10px; }
+  .keys .plus { color: var(--faint); font-weight: 700; }
+  .key { width: 68px; height: 68px; border-radius: 50%; display: grid; place-items: center; text-align: center; font-size: 12px; font-weight: 600; line-height: 1.15; border: 2px solid; }
+  .key.pay { background: var(--green-bg); border-color: var(--green); color: var(--green); }
+  .key.stake { background: var(--amber-bg); border-color: var(--amber); color: var(--amber); }
+  .key.none { background: none; border-style: dashed; border-color: var(--line-2); color: var(--faint); }
+  .can { display: flex; flex-wrap: wrap; gap: 6px; }
+  .can span { font-size: 13px; font-weight: 600; padding: 3px 10px; border-radius: 999px; }
+  .can .y { background: var(--green-bg); color: var(--green); }
+  .can .n { background: var(--red-bg); color: var(--red); }
+  .can .i { background: var(--blue-bg); color: var(--blue-ink); }
+  .kind p { color: var(--muted); font-size: 15px; }
+  .example { margin-top: 14px; padding: 16px 18px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); display: grid; gap: 10px; }
+  .example .row { display: grid; grid-template-columns: 96px 1fr; gap: 12px; align-items: baseline; padding: 0; border: 0; }
+  .example .row b { font-size: 13px; color: var(--muted); }
+  .example code { font-size: 13px; overflow-wrap: anywhere; line-height: 1.7; color: var(--faint); }
+  .example .t { color: var(--text); font-weight: 700; }
+  .example .p { color: var(--green); background: var(--green-bg); border-radius: 3px; }
+  .example .k { color: var(--amber); background: var(--amber-bg); border-radius: 3px; }
+  .example .c { color: var(--faint); }
+  .example .legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 13px; color: var(--muted); }
+  .example .legend i { display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; border: 1px solid var(--line-2); }
+  @media (max-width: 600px) { .example .row { grid-template-columns: 1fr; gap: 2px; } }
+
+  /* ---- 4. privacy ---- */
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 820px) { .two { grid-template-columns: 1fr; } }
+  .two figure { padding: 18px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); }
+  .two figure .dg { max-width: 460px; margin-inline: auto; }
+  .two figcaption { display: grid; gap: 4px; margin-bottom: 6px; }
+  .two figcaption b { font-size: 17px; font-weight: 600; }
+  .two figcaption span { color: var(--muted); font-size: 15px; }
+  .two figcaption .verdict { font-size: 12px; }
+  .verdict { display: inline-flex; justify-self: start; font-size: 12px; font-weight: 600; padding: 2px 10px; border-radius: 999px; }
+  .verdict.linked { background: var(--amber-bg); color: var(--amber); }
+  .verdict.apart { background: var(--green-bg); color: var(--green); }
+
+  /* ---- 5. change stepper ---- */
+  .stepper { display: grid; grid-template-columns: minmax(240px, 1fr) minmax(0, 440px); gap: 28px; align-items: center; }
+  @container (max-width: 700px) { .stepper { grid-template-columns: 1fr; } }
+  @media (max-width: 820px) { .stepper { grid-template-columns: 1fr; gap: 14px; } }
+  .steps-nav { display: flex; gap: 8px; margin-bottom: 18px; }
+  .steps-nav button { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line-2); background: var(--surface); font-weight: 600; color: var(--muted); }
+  .steps-nav button:hover { border-color: var(--blue); }
+  .steps-nav button[aria-current="step"] { border-color: var(--blue); background: var(--blue); color: #fff; }
+  .steps-nav .arrowbtn { width: auto; border-radius: 8px; padding: 0 16px; margin-left: auto; color: var(--text); }
+  .steps-nav .arrowbtn:disabled { opacity: .4; cursor: default; }
+  .step-text h3 { font-size: 20px; font-weight: 600; margin-bottom: 8px; }
+  .step-text p { color: var(--muted); font-size: 16px; max-width: 60ch; }
+  .step-text p b { color: var(--text); }
+  .balance-line { margin-top: 16px; display: inline-flex; gap: 10px; align-items: center; padding: 8px 14px; border-radius: 8px; background: var(--page); border: 1px solid var(--line); font-size: 14px; color: var(--muted); }
+  .balance-line b { color: var(--text); font-size: 17px; }
+  .step + .step { margin-top: 36px; }
+  .stepper.live .step + .step { margin-top: 0; }
+  .step .dg { max-width: 440px; margin-inline: auto; }
+  .step-svg { display: grid; }
+  .steps-nav[hidden] { display: none; }
+
+  /* ---- 6. balance ---- */
+  .sum { display: flex; align-items: flex-start; justify-content: center; gap: 10px; flex-wrap: wrap; }
+  .term { display: grid; justify-items: center; gap: 8px; width: 140px; text-align: center; }
+  .term .c { width: 104px; height: 104px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 18px; border: 2.5px solid; }
+  .term b { font-size: 15px; font-weight: 600; }
+  .term small { color: var(--muted); font-size: 13px; line-height: 1.35; }
+  .term.recv .c { background: var(--green-bg); border-color: var(--green); }
+  .term.chg .c { background: var(--d-chg-bg); border-color: var(--d-chg); }
+  .term.ent .c { background: var(--green-bg); border-color: var(--green); border-style: dashed; }
+  .term.rew .c { background: var(--amber-bg); border-color: var(--amber); }
+  .term.total { width: 170px; }
+  .term.total .c { width: 140px; height: 140px; font-size: 24px; background: var(--blue); border-color: var(--blue); color: #fff; }
+  .op { align-self: flex-start; margin-top: 36px; width: 28px; text-align: center; font-size: 26px; font-weight: 600; color: var(--faint); }
+  .total-op { margin-top: 54px; }
+  .group { display: grid; gap: 10px; justify-items: center; }
+  .group .members { display: flex; gap: 10px; align-items: flex-start; }
+  .group .brace { width: 78%; height: 14px; margin-top: -4px; margin-bottom: -10px; border: 2px solid var(--amber); border-top: none; border-radius: 0 0 14px 14px; opacity: .6; }
+  .group .tag-line { font-size: 13px; font-weight: 600; color: var(--amber); padding: 3px 12px; border-radius: 999px; border: 1px dashed var(--amber); }
+  .how { display: block; font-size: 12px; font-weight: 600; padding: 2px 9px; border-radius: 999px; }
+  .how.one { color: var(--amber); border: 1px dashed var(--amber); }
+  .how.each { color: var(--green); border: 1px dashed var(--green); }
+  .how.rew { color: var(--amber); border: 1px solid var(--amber); }
+  .how, .tag-line { white-space: nowrap; }
+  @container (max-width: 760px) {
+    .sum { flex-direction: column; align-items: center; }
+    .group .term { width: 128px; } .group .term .c { width: 96px; height: 96px; font-size: 16px; } .group .op { width: 18px; }
+    .op, .total-op { margin-top: 0; align-self: center; }
+  }
+
+  /* ---- 7. staking ---- */
+  .eg.gold { stroke: var(--d-gold-line); stroke-dasharray: 7 6; } .ah.gold { fill: var(--d-gold-line); }
+  .pill.gold rect { stroke: var(--d-gold-line); fill: var(--d-gold-bg); } .pill.gold text { fill: var(--d-gold); font-family: inherit; font-weight: 600; }
+  .dg .gold-t { fill: var(--d-gold); }
+  .band { fill: none; stroke-linecap: butt; opacity: .55; }
+  .band.gold { stroke: var(--d-gold-line); } .band.treas { stroke: var(--d-chg); } .band.cost { stroke: var(--d-ink); }
+  .nd.reserve circle { fill: var(--d-gold-bg); stroke: var(--d-gold-line); } .nd.fees circle { fill: var(--page); stroke: var(--d-gold-line); stroke-dasharray: 4 3; }
+  .nd.pot circle { fill: var(--d-gold-bg); stroke: var(--d-gold-line); stroke-width: 3; } .nd.treas circle { fill: var(--d-chg-bg); stroke: var(--d-chg); }
+  .nd.cost circle { fill: var(--page); stroke: var(--d-ink); stroke-dasharray: 3 3; }
+  .facts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  .facts span { display: inline-flex; align-items: center; min-height: 36px; padding: 0 14px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); font-size: 14px; font-weight: 500; }
+  .why { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: 12px; margin-top: 14px; }
+  .why div { padding: 16px 18px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); }
+  .why b { display: block; font-size: 16px; font-weight: 600; margin-bottom: 4px; }
+  .why p { color: var(--muted); font-size: 15px; }
+  .sub-h { font-size: 20px; font-weight: 600; margin: 40px 0 12px; }
+  .timeline { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; position: relative; padding: 20px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+  .timeline::before { content: ""; position: absolute; left: 11%; right: 11%; top: 56px; height: 3px; background: linear-gradient(90deg, var(--line-2), var(--d-gold-line)); border-radius: 3px; }
+  .ep { position: relative; display: grid; justify-items: center; align-content: start; text-align: center; gap: 6px; }
+  .ep .c { width: 72px; height: 72px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 17px; background: var(--surface); border: 3px solid var(--line-2); }
+  .ep b { font-size: 15px; font-weight: 600; }
+  .ep small { color: var(--muted); font-size: 13px; line-height: 1.35; }
+  .ep.gold .c { background: var(--d-gold-bg); border-color: var(--d-gold-line); color: var(--d-gold); }
+  .ep.then .c { border-style: dashed; border-color: var(--d-gold-line); color: var(--d-gold); }
+  @media (max-width: 860px) {
+    .timeline { grid-template-columns: 1fr; gap: 10px; }
+    .timeline::before { left: 55px; right: auto; top: 40px; bottom: 40px; width: 3px; height: auto; background: linear-gradient(180deg, var(--line-2), var(--d-gold-line)); }
+    .ep { grid-template-columns: 72px 1fr; justify-items: start; text-align: left; column-gap: 14px; align-items: center; }
+    .ep .c { grid-row: span 2; }
+  }
+  .term.pool .c { background: var(--amber-bg); border-color: var(--amber); }
+  .term.minus .c { background: var(--page); border-color: var(--d-ink); border-style: dashed; font-size: 16px; }
+  .term.share .c { background: var(--d-gold-bg); border-color: var(--d-gold-line); font-size: 16px; }
+  .term.you .c { background: var(--green-bg); border-color: var(--green); }
+  .calc-note { text-align: center; margin-top: 14px; font-size: 15px; color: var(--muted); }
+  .calc-note b { color: var(--text); }
+
+  /* ---- 8. the 20-address rule ---- */
+  .gap-demo { display: grid; gap: 14px; }
+  .cells { display: grid; grid-template-columns: repeat(25, 1fr); gap: 6px; }
+  @media (max-width: 760px) { .cells { grid-template-columns: repeat(10, 1fr); } }
+  @media (min-width: 761px) and (max-width: 1100px) { .cells { grid-template-columns: repeat(10, 1fr); } }
+  .cell { aspect-ratio: 1; border-radius: 50%; border: 1.5px solid var(--line-2); background: var(--page); font-size: 11px; color: var(--faint); display: grid; place-items: center; cursor: pointer; padding: 0; }
+  .cell.used { background: var(--green); color: #fff; border-color: transparent; font-weight: 700; }
+  .cell.looked { border-color: var(--blue); }
+  .cell.beyond { opacity: .5; }
+  .cell.hidden-used { background: var(--d-gold-line); color: var(--text); opacity: 1; border-color: transparent; font-weight: 700; }
+  .gap-verdict { font-size: 16px; min-height: 3em; max-width: 70ch; }
+  .legend { display: flex; flex-wrap: wrap; gap: 16px; font-size: 13px; color: var(--muted); }
+  .legend i { display: inline-block; width: 14px; height: 14px; border-radius: 50%; vertical-align: -2px; margin-right: 6px; border: 1.5px solid var(--line-2); }
+
+  /* ---- FAQ ---- */
+  .faq { display: grid; gap: 10px; margin-top: 20px; max-width: 760px; }
+  .faq details { border-radius: 12px; background: var(--surface); border: 1px solid var(--line); padding: 0 18px; }
+  .faq summary { cursor: pointer; min-height: 52px; padding: 12px 0; font-weight: 600; font-size: 16px; list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .faq summary::-webkit-details-marker { display: none; }
+  .faq summary::after { content: "+"; color: var(--blue); font-weight: 700; font-size: 20px; }
+  .faq details[open] summary::after { content: "−"; }
+  .faq details p { color: var(--muted); padding-bottom: 16px; max-width: 70ch; font-size: 16px; }
+</style>
+</head>
+<body>
+<header class="nav">
+  <div class="wrap nav-row">
+    <a class="brand" href="/"><img src="/mark.svg" alt="">cardafin</a>
+    <nav class="nav-links" aria-label="Main"><a href="/profile">Profile</a><a href="/wallets">Wallets</a><a href="/explorer">Explorer</a><a href="/help" aria-current="page">Help</a></nav>
+    <div class="nav-actions" data-nav-actions>
+      <a class="btn btn-quiet" href="/signin" data-signed-out>Sign in</a>
+      <a class="btn btn-primary" href="/signin" data-signed-out>Create profile</a>
+      <a class="me-chip" href="/profile" data-signed-in hidden><span class="avatar sm" data-me-initial>·</span><span data-me-name>Your profile</span></a>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="help">
+    <aside class="toc" aria-label="On this page">
+      <span class="toc-title">Your wallet, in pictures</span>
+      <a href="#phrase">One phrase</a><a href="#tree">Inside a wallet</a><a href="#addresses">Kinds of address</a><a href="#privacy">Who can link them</a><a href="#change">Change</a><a href="#balance">Your balance</a><a href="#staking">Staking</a><a href="#twenty">The 20-address rule</a><a href="#faq">Questions</a>
+    </aside>
+    <div class="doc">
+      <header class="doc-head">
+        <h1 class="page-title">Your wallet, in pictures</h1>
+        <p class="lede">Where addresses come from, where change goes, how your balance adds up, and how staking works.</p>
+      </header>
+    <!-- 1 -->
+    <section class="topic" id="phrase">
+      <h2>One recovery phrase, many coins.</h2>
+      <p class="section-intro">Your 12–24 words are the root. Each coin follows its own <b>path</b> from it to a key, and the key gives an address.</p>
+      <div class="stage">
+        <svg class="dg wide" viewBox="0 0 1100 440" role="img" aria-label="One recovery phrase gives a Bitcoin, an Ethereum and a Cardano address, each by its own path">
+<defs><marker id="ah-seed-wide-ada" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ah ada"/></marker><marker id="ah-seed-wide-btc" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ah btc"/></marker><marker id="ah-seed-wide-eth" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ah eth"/></marker></defs>
+<g class="nd phrase"><circle cx="130" cy="220" r="86"/>
+<text x="130" y="208.5" font-size="19" class="b">Recovery</text>
+<text x="130" y="230.5" font-size="19" class="b">phrase</text>
+<text x="130" y="254.5" font-size="13" class="s">12–24 words</text>
+</g>
+<path class="eg btc" d="M213.1 185.5 C286.6 185.5 286.6 80.0 360.0 80.0 L548.0 80.0" marker-end="url(#ah-seed-wide-btc)"/>
+<text x="458" y="66" text-anchor="middle" class="lbl mn path">m/84&#x27;/0&#x27;/0&#x27;/0/0</text>
+<g class="nd btc"><circle cx="610" cy="80" r="54"/>
+<text x="610" y="82.0" font-size="30" class="">₿</text>
+<text x="610" y="108.0" font-size="13" class="s">Bitcoin</text>
+</g>
+<path class="eg btc" d="M670 80 L748 80" marker-end="url(#ah-seed-wide-btc)"/>
+<text x="705" y="68" text-anchor="middle" class="lbl">#0</text>
+<g class="pill btc"><rect x="758" y="57.0" width="320" height="46" rx="23.0"/>
+<circle cx="781.0" cy="80" r="11.5" class="dot"/>
+<text x="936.4" y="85" text-anchor="middle" class="mn" font-size="16">bc1qcr8te4kr…8z306fyu</text>
+</g>
+<path class="eg eth" d="M220.0 220.0 C290.0 220.0 290.0 220.0 360.0 220.0 L548.0 220.0" marker-end="url(#ah-seed-wide-eth)"/>
+<text x="458" y="206" text-anchor="middle" class="lbl mn path">m/44&#x27;/60&#x27;/0&#x27;/0/0</text>
+<g class="nd eth"><circle cx="610" cy="220" r="54"/>
+<text x="610" y="222.0" font-size="30" class="">Ξ</text>
+<text x="610" y="248.0" font-size="13" class="s">Ethereum</text>
+</g>
+<path class="eg eth" d="M670 220 L748 220" marker-end="url(#ah-seed-wide-eth)"/>
+<text x="705" y="208" text-anchor="middle" class="lbl">#0</text>
+<g class="pill eth"><rect x="758" y="197.0" width="320" height="46" rx="23.0"/>
+<circle cx="781.0" cy="220" r="11.5" class="dot"/>
+<text x="936.4" y="225" text-anchor="middle" class="mn" font-size="16">0x9858EfFD…34EcaEda94</text>
+</g>
+<path class="eg ada" d="M213.1 254.5 C286.6 254.5 286.6 360.0 360.0 360.0 L548.0 360.0" marker-end="url(#ah-seed-wide-ada)"/>
+<text x="458" y="346" text-anchor="middle" class="lbl mn path">m/1852&#x27;/1815&#x27;/0&#x27;/0/0</text>
+<g class="nd ada"><circle cx="610" cy="360" r="54"/>
+<text x="610" y="362.0" font-size="30" class="">₳</text>
+<text x="610" y="388.0" font-size="13" class="s">Cardano</text>
+</g>
+<path class="eg ada" d="M670 360 L748 360" marker-end="url(#ah-seed-wide-ada)"/>
+<text x="705" y="348" text-anchor="middle" class="lbl">#0</text>
+<g class="pill ada"><rect x="758" y="337.0" width="320" height="46" rx="23.0"/>
+<circle cx="781.0" cy="360" r="11.5" class="dot"/>
+<text x="936.4" y="365" text-anchor="middle" class="mn" font-size="16">addr1qy8ac7qq…mq4afdhv</text>
+</g>
+</svg>
+        <svg class="dg narrow" viewBox="0 0 360 560" role="img" aria-label="One recovery phrase gives a Bitcoin, an Ethereum and a Cardano address, each by its own path">
+<defs><marker id="ah-seed-narrow-ada" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ah ada"/></marker><marker id="ah-seed-narrow-btc" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ah btc"/></marker><marker id="ah-seed-narrow-eth" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ah eth"/></marker></defs>
+<g class="nd phrase"><circle cx="60" cy="62" r="48"/>
+<text x="60" y="72.1" font-size="14" class="b">Phrase</text>
+</g>
+<text x="124" y="56" text-anchor="start" class="b" font-size="18">Recovery phrase</text>
+<text x="124" y="80" text-anchor="start" class="s" font-size="14">12–24 words</text>
+<path class="eg trunk" d="M60 112 L60 450"/>
+<path class="eg btc" d="M60 170 Q60 200 90 200 L104 200" marker-end="url(#ah-seed-narrow-btc)"/>
+<g class="nd btc"><circle cx="140" cy="200" r="34"/>
+<text x="140" y="208.0" font-size="24" class="">₿</text>
+</g>
+<text x="190" y="184" text-anchor="start" class="b" font-size="17">Bitcoin</text>
+<text x="190" y="206" text-anchor="start" class="mn path" font-size="12.5">m/84&#x27;/0&#x27;/0&#x27;/0/0</text>
+<g class="pill btc"><rect x="184" y="221.0" width="170" height="30" rx="15.0"/>
+<text x="269.0" y="241" text-anchor="middle" class="mn" font-size="11.5">bc1qcr8te4kr…8z306fyu</text>
+</g>
+<path class="eg eth" d="M60 310 Q60 340 90 340 L104 340" marker-end="url(#ah-seed-narrow-eth)"/>
+<g class="nd eth"><circle cx="140" cy="340" r="34"/>
+<text x="140" y="348.0" font-size="24" class="">Ξ</text>
+</g>
+<text x="190" y="324" text-anchor="start" class="b" font-size="17">Ethereum</text>
+<text x="190" y="346" text-anchor="start" class="mn path" font-size="12.5">m/44&#x27;/60&#x27;/0&#x27;/0/0</text>
+<g class="pill eth"><rect x="184" y="361.0" width="170" height="30" rx="15.0"/>
+<text x="269.0" y="381" text-anchor="middle" class="mn" font-size="11.5">0x9858EfFD…34EcaEda94</text>
+</g>
+<path class="eg ada" d="M60 450 Q60 480 90 480 L104 480" marker-end="url(#ah-seed-narrow-ada)"/>
+<g class="nd ada"><circle cx="140" cy="480" r="34"/>
+<text x="140" y="488.0" font-size="24" class="">₳</text>
+</g>
+<text x="190" y="464" text-anchor="start" class="b" font-size="17">Cardano</text>
+<text x="190" y="486" text-anchor="start" class="mn path" font-size="12.5">m/1852&#x27;/1815&#x27;/0&#x27;/0/0</text>
+<g class="pill ada"><rect x="184" y="501.0" width="170" height="30" rx="15.0"/>
+<text x="269.0" y="521" text-anchor="middle" class="mn" font-size="11.5">addr1qy8ac7qq…mq4afdhv</text>
+</g>
+</svg>
+      </div>
+      <p class="note"><span>Real addresses from the public test phrase <b>“abandon … about”</b> — never use it, never send to it. Cardafin only looks at the Cardano side.</span></p>
+    </section>
+
+    <!-- 2 -->
+    <section class="topic" id="tree">
+      <h2>Accounts, then three branches.</h2>
+      <p class="section-intro">Each account has a <b>receive</b> branch, a <b>change</b> branch and one <b>stake</b> key.</p>
+      <div class="stage">
+        <svg class="dg wide" viewBox="0 0 1160 620" role="img" aria-label="A Cardano recovery phrase: accounts, each with receive, change and stake branches, each with addresses">
+<defs><marker id="ah-tree-wide-acct" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ah acct"/></marker><marker id="ah-tree-wide-chg" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ah chg"/></marker><marker id="ah-tree-wide-recv" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ah recv"/></marker><marker id="ah-tree-wide-stk" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ah stk"/></marker></defs>
+<g class="nd phrase"><circle cx="90" cy="250" r="66"/>
+<text x="90" y="248.3" font-size="16" class="b">Recovery</text>
+<text x="90" y="268.3" font-size="16" class="b">phrase</text>
+</g>
+<path class="eg acct" d="M160.0 250.0 C180.0 250.0 180.0 250.0 200.0 250.0 L340.0 250.0" marker-end="url(#ah-tree-wide-acct)"/>
+<text x="270" y="236" text-anchor="middle" class="lbl mn path">m/1852&#x27;/1815&#x27;/0&#x27;</text>
+<g class="nd acct"><circle cx="400" cy="250" r="52"/>
+<text x="400" y="242.0" font-size="14" class="">Account</text>
+<text x="400" y="270.0" font-size="26" class="big">0</text>
+</g>
+<path class="eg acct" d="M147.2 290.4 C181.1 290.4 181.1 540.0 215.0 540.0 L340.0 540.0" marker-end="url(#ah-tree-wide-acct)"/>
+<text x="268" y="564" text-anchor="middle" class="lbl mn path">m/1852&#x27;/1815&#x27;/1&#x27;</text>
+<g class="nd acct"><circle cx="400" cy="540" r="52"/>
+<text x="400" y="532.0" font-size="14" class="">Account</text>
+<text x="400" y="560.0" font-size="26" class="big">1</text>
+</g>
+<path class="eg recv" d="M449.4 223.7 C504.7 223.7 504.7 110.0 560.0 110.0 L628.0 110.0" marker-end="url(#ah-tree-wide-recv)"/>
+<text x="596" y="98" text-anchor="middle" class="lbl mn path">/0</text>
+<g class="nd recv"><circle cx="680" cy="110" r="44"/>
+<text x="680" y="108.0" font-size="15" class="b">Receive</text>
+<text x="680" y="128.0" font-size="13" class="mn s">/0</text>
+</g>
+<path class="eg chg" d="M456.0 250.0 C508.0 250.0 508.0 250.0 560.0 250.0 L628.0 250.0" marker-end="url(#ah-tree-wide-chg)"/>
+<text x="596" y="238" text-anchor="middle" class="lbl mn path">/1</text>
+<g class="nd chg"><circle cx="680" cy="250" r="44"/>
+<text x="680" y="248.0" font-size="15" class="b">Change</text>
+<text x="680" y="268.0" font-size="13" class="mn s">/1</text>
+</g>
+<path class="eg stk" d="M449.4 276.3 C504.7 276.3 504.7 390.0 560.0 390.0 L628.0 390.0" marker-end="url(#ah-tree-wide-stk)"/>
+<text x="596" y="378" text-anchor="middle" class="lbl mn path">/2</text>
+<g class="nd stk"><circle cx="680" cy="390" r="44"/>
+<text x="680" y="388.0" font-size="15" class="b">Stake</text>
+<text x="680" y="408.0" font-size="13" class="mn s">/2</text>
+</g>
+<path class="eg recv" d="M730 110 L762 110" marker-end="url(#ah-tree-wide-recv)"/>
+<g class="nd recv addr"><circle cx="790" cy="110" r="22"/>
+<text x="790" y="115.0" font-size="13" class="">#0</text>
+</g>
+<g class="nd recv addr"><circle cx="846" cy="110" r="22"/>
+<text x="846" y="115.0" font-size="13" class="">#1</text>
+</g>
+<g class="nd recv addr"><circle cx="902" cy="110" r="22"/>
+<text x="902" y="115.0" font-size="13" class="">#2</text>
+</g>
+<text x="942" y="116" text-anchor="start" class="b" font-size="22">…</text>
+<text x="978" y="107" text-anchor="start" class="mn" font-size="15">addr1q…</text>
+<text x="978" y="127" text-anchor="start" class="s" font-size="13">a fresh one each time</text>
+<path class="eg chg" d="M730 250 L762 250" marker-end="url(#ah-tree-wide-chg)"/>
+<g class="nd chg addr"><circle cx="790" cy="250" r="22"/>
+<text x="790" y="255.0" font-size="13" class="">#0</text>
+</g>
+<g class="nd chg addr"><circle cx="846" cy="250" r="22"/>
+<text x="846" y="255.0" font-size="13" class="">#1</text>
+</g>
+<g class="nd chg addr"><circle cx="902" cy="250" r="22"/>
+<text x="902" y="255.0" font-size="13" class="">#2</text>
+</g>
+<text x="942" y="256" text-anchor="start" class="b" font-size="22">…</text>
+<text x="978" y="247" text-anchor="start" class="mn" font-size="15">addr1q…</text>
+<text x="978" y="267" text-anchor="start" class="s" font-size="13">where change comes back</text>
+<path class="eg stk" d="M730 390 L762 390" marker-end="url(#ah-tree-wide-stk)"/>
+<g class="pill stk"><rect x="770" y="368.0" width="250" height="44" rx="22.0"/>
+<circle cx="792.0" cy="390" r="11.0" class="dot"/>
+<text x="912.6" y="395" text-anchor="middle" class="mn" font-size="13.5">stake1u8j40zgr…kqlx2l</text>
+</g>
+<text x="1030" y="386" text-anchor="start" class="s" font-size="13">one per</text>
+<text x="1030" y="403" text-anchor="start" class="s" font-size="13">account</text>
+<path class="eg acct ghost" d="M458 540 L640 540" marker-end="url(#ah-tree-wide-acct)"/>
+<g class="pill ghost"><rect x="650" y="518.0" width="400" height="44" rx="22.0"/>
+<text x="850.0" y="545" text-anchor="middle" class="mn" font-size="14">receive · change · stake — the same shape</text>
+</g>
+<text x="400" y="612" text-anchor="middle" class="s" font-size="13">… Account 2, 3 … as many as you like</text>
+</svg>
+        <svg class="dg narrow" viewBox="0 0 360 640" role="img" aria-label="A Cardano recovery phrase: accounts, each with receive, change and stake branches, each with addresses">
+<defs><marker id="ah-tree-narrow-acct" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ah acct"/></marker><marker id="ah-tree-narrow-chg" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ah chg"/></marker><marker id="ah-tree-narrow-recv" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ah recv"/></marker><marker id="ah-tree-narrow-stk" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ah stk"/></marker></defs>
+<g class="nd phrase"><circle cx="34" cy="36" r="26"/>
+</g>
+<text x="72" y="42" text-anchor="start" class="b" font-size="17">Recovery phrase</text>
+<path class="eg acct" d="M34 62 L34 100 Q34 122 56 122 L64 122" marker-end="url(#ah-tree-narrow-acct)"/>
+<g class="nd acct"><circle cx="92" cy="122" r="26"/>
+<text x="92" y="128.0" font-size="18" class="big">0</text>
+</g>
+<text x="128" y="116" text-anchor="start" class="b" font-size="16">Account 0</text>
+<text x="128" y="136" text-anchor="start" class="mn path" font-size="12">m/1852&#x27;/1815&#x27;/0&#x27;</text>
+<path class="eg trunk" d="M92 148 L92 410"/>
+<path class="eg recv" d="M92 190 Q92 210 112 210 L114 210" marker-end="url(#ah-tree-narrow-recv)"/>
+<g class="nd recv"><circle cx="136" cy="210" r="20"/>
+<text x="136" y="214.0" font-size="12" class="">/0</text>
+</g>
+<text x="166" y="215" text-anchor="start" class="b" font-size="15">Receive</text>
+<g class="nd recv addr"><circle cx="178" cy="254" r="15"/>
+<text x="178" y="258.0" font-size="11" class="">#0</text>
+</g>
+<g class="nd recv addr"><circle cx="214" cy="254" r="15"/>
+<text x="214" y="258.0" font-size="11" class="">#1</text>
+</g>
+<g class="nd recv addr"><circle cx="250" cy="254" r="15"/>
+<text x="250" y="258.0" font-size="11" class="">#2</text>
+</g>
+<text x="282" y="259" text-anchor="start" class="b" font-size="16">…</text>
+<path class="eg chg" d="M92 300 Q92 320 112 320 L114 320" marker-end="url(#ah-tree-narrow-chg)"/>
+<g class="nd chg"><circle cx="136" cy="320" r="20"/>
+<text x="136" y="324.0" font-size="12" class="">/1</text>
+</g>
+<text x="166" y="325" text-anchor="start" class="b" font-size="15">Change</text>
+<g class="nd chg addr"><circle cx="178" cy="364" r="15"/>
+<text x="178" y="368.0" font-size="11" class="">#0</text>
+</g>
+<g class="nd chg addr"><circle cx="214" cy="364" r="15"/>
+<text x="214" y="368.0" font-size="11" class="">#1</text>
+</g>
+<g class="nd chg addr"><circle cx="250" cy="364" r="15"/>
+<text x="250" y="368.0" font-size="11" class="">#2</text>
+</g>
+<text x="282" y="369" text-anchor="start" class="b" font-size="16">…</text>
+<path class="eg stk" d="M92 410 Q92 430 112 430 L114 430" marker-end="url(#ah-tree-narrow-stk)"/>
+<g class="nd stk"><circle cx="136" cy="430" r="20"/>
+<text x="136" y="434.0" font-size="12" class="">/2</text>
+</g>
+<text x="166" y="435" text-anchor="start" class="b" font-size="15">Stake</text>
+<g class="pill stk"><rect x="163" y="459.0" width="186" height="30" rx="15.0"/>
+<text x="256.0" y="479" text-anchor="middle" class="mn" font-size="12">stake1u8j40zgr…kqlx2l</text>
+</g>
+<path class="eg acct ghost" d="M34 62 L34 540 Q34 562 56 562 L64 562" marker-end="url(#ah-tree-narrow-acct)"/>
+<g class="nd acct ghost"><circle cx="92" cy="562" r="26"/>
+<text x="92" y="568.0" font-size="18" class="big">1</text>
+</g>
+<text x="128" y="556" text-anchor="start" class="b" font-size="16">Account 1</text>
+<text x="128" y="576" text-anchor="start" class="s" font-size="12.5">the same shape</text>
+<text x="34" y="626" text-anchor="start" class="s" font-size="12">… Account 2, 3 … as many as you like</text>
+</svg>
+      </div>
+      <div class="utxo">
+        <span class="coins" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span>Your ada sits at addresses as separate <b>coins</b> (UTxOs), not one running total.</span>
+        <span class="vs"><span class="yes">like Bitcoin</span><span class="no">like Ethereum</span></span>
+      </div>
+    </section>
+
+    <!-- 3 -->
+    <section class="topic" id="addresses">
+      <h2>A payment part, a stake part — or just one.</h2>
+      <p class="section-intro">The <b>payment key</b> decides who can spend. The <b>stake key</b> decides who earns rewards.</p>
+      <div class="kinds">
+        <article class="kind" id="base">
+          <h3>Base address <code>addr1q…</code></h3>
+          <div class="keys"><span class="key pay">payment</span><span class="plus">+</span><span class="key stake">stake</span></div>
+          <div class="can"><span class="y">✓ spend</span><span class="y">✓ earns rewards</span></div>
+          <p>What your wallet hands out. Receive and change addresses are both base addresses.</p>
+        </article>
+        <article class="kind" id="enterprise">
+          <h3>Enterprise <code>addr1v…</code></h3>
+          <div class="keys"><span class="key pay">payment</span><span class="plus">+</span><span class="key none">none</span></div>
+          <div class="can"><span class="y">✓ spend</span><span class="n">✗ no rewards</span></div>
+          <p>Payment key only. Some exchanges and apps use them. Coins here are yours, but not staked.</p>
+        </article>
+        <article class="kind" id="stake">
+          <h3>Stake address <code>stake1u…</code></h3>
+          <div class="keys"><span class="key none">none</span><span class="plus">+</span><span class="key stake">stake</span></div>
+          <div class="can"><span class="i">holds rewards</span><span class="i">picks the pool</span><span class="i">signs you in here</span></div>
+          <p>One per account. You cannot send coins to it. Cardafin sign-in asks your wallet to sign with this key — free, nothing moves.</p>
+        </article>
+      </div>
+      <div class="example" aria-label="The same payment key inside a base and an enterprise address">
+        <div class="row"><b>Base</b><code>addr1<span class="t">q</span><span class="p">y8ac7qqy0vtulyl7wntmsxc6wex80gvcyjy33qffrhm7s</span><span class="k">h927ysx5sftuw0dlft05dz3c7revpf7jx0xnlcjz3g69mq</span><span class="c">4afdhv</span></code></div>
+        <div class="row"><b>Enterprise</b><code>addr1<span class="t">v</span><span class="p">y8ac7qqy0vtulyl7wntmsxc6wex80gvcyjy33qffrhm7s</span>s<span class="c">7lxrqp</span></code></div>
+        <div class="legend"><span><i style="background:var(--text)"></i>kind</span><span><i style="background:var(--green)"></i>payment part</span><span><i style="background:var(--copper)"></i>stake part</span><span><i style="background:var(--faint)"></i>checksum</span></div>
+      </div>
+      <p class="note"><span>Same payment key, same green middle. The enterprise address just leaves the stake part off.</span></p>
+    </section>
+
+    <!-- 4 -->
+    <section class="topic" id="privacy">
+      <h2>The stake part ties your addresses together.</h2>
+      <p class="section-intro">The chain is public. What the addresses share is what gives them away.</p>
+      <div class="two">
+        <figure>
+          <figcaption><span class="verdict linked">Linked</span><b>Base addresses</b><span>All carry the same stake part. Anyone can group them as one owner.</span></figcaption>
+          <svg class="dg half" viewBox="0 0 520 400" role="img" aria-label="Base addresses all carry the same stake part, so anyone can link them to one owner">
+<defs></defs>
+<g class="nd stk"><circle cx="260" cy="205" r="60"/>
+<text x="260" y="203.0" font-size="18" class="b">stake key</text>
+<text x="260" y="225.0" font-size="14" class="mn s">stake1u…</text>
+</g>
+<path class="eg link" d="M284.5 145.9 L307.5 90.4"/>
+<g class="nd recv addr"><circle cx="320.5" cy="59.0" r="31"/>
+<text x="320.5" y="64.0" font-size="13.5" class="">addr1q</text>
+</g>
+<path class="eg link" d="M319.1 180.5 L374.6 157.5"/>
+<g class="nd recv addr"><circle cx="406.0" cy="144.5" r="31"/>
+<text x="406.0" y="149.5" font-size="13.5" class="">addr1q</text>
+</g>
+<path class="eg link" d="M319.1 229.5 L374.6 252.5"/>
+<g class="nd recv addr"><circle cx="406.0" cy="265.5" r="31"/>
+<text x="406.0" y="270.5" font-size="13.5" class="">addr1q</text>
+</g>
+<path class="eg link" d="M284.5 264.1 L307.5 319.6"/>
+<g class="nd recv addr"><circle cx="320.5" cy="351.0" r="31"/>
+<text x="320.5" y="356.0" font-size="13.5" class="">addr1q</text>
+</g>
+<path class="eg link" d="M235.5 264.1 L212.5 319.6"/>
+<g class="nd recv addr"><circle cx="199.5" cy="351.0" r="31"/>
+<text x="199.5" y="356.0" font-size="13.5" class="">addr1q</text>
+</g>
+<path class="eg link" d="M200.9 229.5 L145.4 252.5"/>
+<g class="nd recv addr"><circle cx="114.0" cy="265.5" r="31"/>
+<text x="114.0" y="270.5" font-size="13.5" class="">addr1q</text>
+</g>
+<path class="eg link" d="M200.9 180.5 L145.4 157.5"/>
+<g class="nd recv addr"><circle cx="114.0" cy="144.5" r="31"/>
+<text x="114.0" y="149.5" font-size="13.5" class="">addr1q</text>
+</g>
+<path class="eg link" d="M235.5 145.9 L212.5 90.4"/>
+<g class="nd recv addr"><circle cx="199.5" cy="59.0" r="31"/>
+<text x="199.5" y="64.0" font-size="13.5" class="">addr1q</text>
+</g>
+</svg>
+        </figure>
+        <figure>
+          <figcaption><span class="verdict apart">Not linked by stake</span><b>Enterprise addresses</b><span>Nothing shared to group them by — but they earn no rewards.</span></figcaption>
+          <svg class="dg half" viewBox="0 0 520 400" role="img" aria-label="Enterprise addresses share nothing, so they cannot be linked by a stake part; they earn no rewards">
+<defs></defs>
+<g class="nd ent addr"><circle cx="110" cy="80" r="31"/>
+<text x="110" y="85.0" font-size="13.5" class="">addr1v</text>
+</g>
+<g class="nd ent addr"><circle cx="290" cy="60" r="31"/>
+<text x="290" y="65.0" font-size="13.5" class="">addr1v</text>
+</g>
+<g class="nd ent addr"><circle cx="440" cy="140" r="31"/>
+<text x="440" y="145.0" font-size="13.5" class="">addr1v</text>
+</g>
+<g class="nd ent addr"><circle cx="80" cy="240" r="31"/>
+<text x="80" y="245.0" font-size="13.5" class="">addr1v</text>
+</g>
+<g class="nd ent addr"><circle cx="250" cy="200" r="31"/>
+<text x="250" y="205.0" font-size="13.5" class="">addr1v</text>
+</g>
+<g class="nd ent addr"><circle cx="420" cy="300" r="31"/>
+<text x="420" y="305.0" font-size="13.5" class="">addr1v</text>
+</g>
+<g class="nd ent addr"><circle cx="190" cy="340" r="31"/>
+<text x="190" y="345.0" font-size="13.5" class="">addr1v</text>
+</g>
+</svg>
+        </figure>
+      </div>
+    </section>
+
+    <!-- 5 -->
+    <section class="topic" id="change">
+      <h2>Spend a whole coin, get the rest back.</h2>
+      <p class="section-intro">A coin is spent whole. What you don't pay comes back to you as a new coin, at a <b>change</b> address.</p>
+      <div class="stage stepper" id="stepper">
+        <div>
+          <nav class="steps-nav" id="steps-nav" aria-label="Steps" hidden>
+            <button type="button" data-step="0" aria-label="Step 1">1</button>
+            <button type="button" data-step="1" aria-label="Step 2">2</button>
+            <button type="button" data-step="2" aria-label="Step 3">3</button>
+            <button type="button" class="arrowbtn" data-step-next>Next →</button>
+          </nav>
+          <div class="step-texts">
+            <div class="step step-text" data-step-text="0">
+              <h3>1 · You hold one coin</h3>
+              <p>100 ₳ arrived at your receive address #0. It is one coin.</p>
+              <span class="balance-line">Your balance <b>100 ₳</b></span>
+            </div>
+            <div class="step step-text" data-step-text="1">
+              <h3>2 · You pay a shop 30 ₳</h3>
+              <p>The whole 100 ₳ coin is spent. 30 ₳ goes to the shop, 0.17 ₳ is the fee, and <b>69.83 ₳ comes back</b> to your change address #0 as a new coin.</p>
+              <span class="balance-line">Your balance <b>69.83 ₳</b></span>
+            </div>
+            <div class="step step-text" data-step-text="2">
+              <h3>3 · You pay again</h3>
+              <p>The change coin is spent like any other: 10 ₳ to a café, 0.17 ₳ fee, <b>59.66 ₳ back</b> to change #1.</p>
+              <span class="balance-line">Your balance <b>59.66 ₳</b></span>
+            </div>
+          </div>
+        </div>
+        <div class="step-svgs">
+          <div class="step step-svg" data-step-svg="0"><svg class="dg step" viewBox="0 0 420 330" role="img" aria-label="You hold one coin of 100 ada at receive address #0">
+<defs></defs>
+<g class="nd coin mine"><circle cx="210" cy="140" r="78"/>
+<text x="210" y="147.7" font-size="22" class="">100 ₳</text>
+</g>
+<text x="210" y="240" text-anchor="middle" class="b" font-size="14">at receive #0</text>
+<text x="210" y="258" text-anchor="middle" class="s" font-size="12.5">one coin, yours</text>
+</svg></div>
+          <div class="step step-svg" data-step-svg="1"><svg class="dg step" viewBox="0 0 420 430" role="img" aria-label="Paying a shop 30 ada spends the whole 100 ada coin: 30 to the shop, 0.17 fee, 69.83 back to your change address #0">
+<defs><marker id="ah-change-2-flow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ah flow"/></marker></defs>
+<g class="nd coin spent"><circle cx="210" cy="62" r="44"/>
+<text x="210" y="67.6" font-size="16" class="">100 ₳</text>
+</g>
+<text x="210" y="128" text-anchor="middle" class="b" font-size="14">receive #0 — spent whole</text>
+<path class="eg flow" d="M210 132 L210 178" marker-end="url(#ah-change-2-flow)"/>
+<g class="tx"><rect x="150" y="184" width="120" height="50" rx="14"/><text x="210" y="215">payment</text></g>
+<path class="eg flow" d="M210.0 240.0 C210.0 273.0 70.0 273.0 70.0 300.0" marker-end="url(#ah-change-2-flow)"/>
+<g class="nd coin theirs"><circle cx="70" cy="350" r="44"/>
+<text x="70" y="355.6" font-size="16" class="">30 ₳</text>
+</g>
+<text x="70" y="416" text-anchor="middle" class="b" font-size="14">shop</text>
+<text x="70" y="434" text-anchor="middle" class="s" font-size="12.5">their address</text>
+<path class="eg flow" d="M210.0 240.0 C210.0 273.0 210.0 273.0 210.0 300.0" marker-end="url(#ah-change-2-flow)"/>
+<g class="nd coin fee"><circle cx="210" cy="330" r="24"/>
+<text x="210" y="333.7" font-size="10.5" class="">0.17 ₳</text>
+</g>
+<text x="210" y="376" text-anchor="middle" class="b" font-size="14">fee</text>
+<text x="210" y="394" text-anchor="middle" class="s" font-size="12.5">to the network</text>
+<path class="eg flow" d="M210.0 240.0 C210.0 273.0 350.0 273.0 350.0 300.0" marker-end="url(#ah-change-2-flow)"/>
+<g class="nd coin back"><circle cx="350" cy="350" r="44"/>
+<text x="350" y="355.6" font-size="16" class="">69.83 ₳</text>
+</g>
+<text x="350" y="416" text-anchor="middle" class="b" font-size="14">change #0</text>
+<text x="350" y="434" text-anchor="middle" class="s" font-size="12.5">yours again</text>
+</svg></div>
+          <div class="step step-svg" data-step-svg="2"><svg class="dg step" viewBox="0 0 420 430" role="img" aria-label="The next payment spends the change coin: 10 ada to a café, 0.17 fee, 59.66 back to change address #1">
+<defs><marker id="ah-change-3-flow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ah flow"/></marker></defs>
+<g class="nd coin spent"><circle cx="210" cy="62" r="44"/>
+<text x="210" y="67.6" font-size="16" class="">69.83 ₳</text>
+</g>
+<text x="210" y="128" text-anchor="middle" class="b" font-size="14">change #0 — spent whole</text>
+<path class="eg flow" d="M210 132 L210 178" marker-end="url(#ah-change-3-flow)"/>
+<g class="tx"><rect x="150" y="184" width="120" height="50" rx="14"/><text x="210" y="215">payment</text></g>
+<path class="eg flow" d="M210.0 240.0 C210.0 273.0 70.0 273.0 70.0 300.0" marker-end="url(#ah-change-3-flow)"/>
+<g class="nd coin theirs"><circle cx="70" cy="350" r="44"/>
+<text x="70" y="355.6" font-size="16" class="">10 ₳</text>
+</g>
+<text x="70" y="416" text-anchor="middle" class="b" font-size="14">café</text>
+<text x="70" y="434" text-anchor="middle" class="s" font-size="12.5">their address</text>
+<path class="eg flow" d="M210.0 240.0 C210.0 273.0 210.0 273.0 210.0 300.0" marker-end="url(#ah-change-3-flow)"/>
+<g class="nd coin fee"><circle cx="210" cy="330" r="24"/>
+<text x="210" y="333.7" font-size="10.5" class="">0.17 ₳</text>
+</g>
+<text x="210" y="376" text-anchor="middle" class="b" font-size="14">fee</text>
+<text x="210" y="394" text-anchor="middle" class="s" font-size="12.5">to the network</text>
+<path class="eg flow" d="M210.0 240.0 C210.0 273.0 350.0 273.0 350.0 300.0" marker-end="url(#ah-change-3-flow)"/>
+<g class="nd coin back"><circle cx="350" cy="350" r="44"/>
+<text x="350" y="355.6" font-size="16" class="">59.66 ₳</text>
+</g>
+<text x="350" y="416" text-anchor="middle" class="b" font-size="14">change #1</text>
+<text x="350" y="434" text-anchor="middle" class="s" font-size="12.5">yours again</text>
+</svg></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6 -->
+    <section class="topic" id="balance">
+      <h2>Four places add up to your balance.</h2>
+      <p class="section-intro">Receive and change coins are found together by the stake key. Enterprise addresses have no stake part, so each one is checked on its own.</p>
+      <div class="stage">
+        <div class="sum" role="img" aria-label="Receive 120 ada plus change 59.66 ada plus enterprise 15 ada plus rewards 3.20 ada equals a balance of 197.86 ada">
+          <div class="group">
+            <div class="members">
+              <div class="term recv"><span class="c">120 ₳</span><b>Receive</b><small>#0, #1, #2 …</small></div>
+              <span class="op">+</span>
+              <div class="term chg"><span class="c">59.66 ₳</span><b>Change</b><small>#0, #1, #2 …</small></div>
+            </div>
+            <span class="brace" aria-hidden="true"></span>
+            <span class="tag-line">one lookup by stake key</span>
+          </div>
+          <span class="op">+</span>
+          <div class="term ent"><span class="c">15 ₳</span><b>Enterprise</b><small>no stake part</small><span class="how each">checked one by one</span></div>
+          <span class="op">+</span>
+          <div class="term rew"><span class="c">3.20 ₳</span><b>Rewards</b><small>on the stake address</small><span class="how rew">until you withdraw</span></div>
+          <span class="op total-op">=</span>
+          <div class="term total"><span class="c">197.86 ₳</span><b>Your balance</b></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7 -->
+    <section class="topic" id="staking">
+      <h2>Your ada helps run Cardano — and earns for it.</h2>
+      <p class="section-intro">Cardano has no miners. About 3,000 <b>stake pools</b> run it, and the chance to add the next block goes to a pool in proportion to the ada staked with it. Staking lends a pool your ada's <i>weight</i> — never your ada.</p>
+      <div class="stage">
+        <svg class="dg wide" viewBox="0 0 1100 380" role="img" aria-label="Your coins stay in your wallet; your stake key points at a pool; the pool makes blocks when the lottery picks it; rewards come back to your stake address every five days">
+<defs><marker id="ah-stake-loop-wide-ada" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ah ada"/></marker><marker id="ah-stake-loop-wide-gold" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ah gold"/></marker><marker id="ah-stake-loop-wide-stk" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ah stk"/></marker></defs>
+<g class="nd recv"><circle cx="150" cy="130" r="84"/>
+<text x="150" y="122.5" font-size="17" class="b">Your wallet</text>
+<text x="150" y="144.5" font-size="13" class="s">coins stay here</text>
+</g>
+<g class="nd stk"><circle cx="560" cy="130" r="72"/>
+<text x="560" y="125.4" font-size="16" class="b">A stake pool</text>
+<text x="560" y="145.4" font-size="12.5" class="s">one of ~3,000</text>
+</g>
+<g class="nd ada"><circle cx="950" cy="130" r="80"/>
+<text x="950" y="112.0" font-size="34" class="">₳</text>
+<text x="950" y="140.0" font-size="17" class="b">Cardano</text>
+<text x="950" y="160.0" font-size="13" class="s">the chain</text>
+</g>
+<path class="eg stk" d="M240 130 L480 130" marker-end="url(#ah-stake-loop-wide-stk)"/>
+<text x="360" y="112" text-anchor="middle" class="lbl" font-size="14">delegate: your stake key</text>
+<text x="360" y="156" text-anchor="middle" class="lbl" font-size="14">points at a pool</text>
+<path class="eg ada" d="M638 130 L862 130" marker-end="url(#ah-stake-loop-wide-ada)"/>
+<text x="750" y="112" text-anchor="middle" class="lbl" font-size="14">makes blocks</text>
+<text x="750" y="156" text-anchor="middle" class="lbl" font-size="14">when the lottery picks it</text>
+<path class="eg gold" d="M950 216 C950 340 150 340 150 220" marker-end="url(#ah-stake-loop-wide-gold)"/>
+<g class="pill gold"><rect x="365" y="292.0" width="370" height="40" rx="20.0"/>
+<text x="550.0" y="317" text-anchor="middle" class="mn" font-size="13.5">rewards · every 5 days → your stake address</text>
+</g>
+</svg>
+        <svg class="dg narrow" viewBox="0 0 360 560" role="img" aria-label="Your coins stay in your wallet; your stake key points at a pool; the pool makes blocks when the lottery picks it; rewards come back to your stake address every five days">
+<defs><marker id="ah-stake-loop-narrow-ada" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ah ada"/></marker><marker id="ah-stake-loop-narrow-gold" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ah gold"/></marker><marker id="ah-stake-loop-narrow-stk" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ah stk"/></marker></defs>
+<g class="nd recv"><circle cx="120" cy="70" r="56"/>
+<text x="120" y="77.2" font-size="13" class="b">Your wallet</text>
+</g>
+<g class="nd stk"><circle cx="120" cy="270" r="50"/>
+<text x="120" y="277.1" font-size="12.5" class="b">Stake pool</text>
+</g>
+<g class="nd ada"><circle cx="120" cy="470" r="54"/>
+<text x="120" y="468.0" font-size="26" class="">₳</text>
+<text x="120" y="490.0" font-size="13" class="b">Cardano</text>
+</g>
+<path class="eg stk" d="M120 128 L120 212" marker-end="url(#ah-stake-loop-narrow-stk)"/>
+<text x="140" y="156" text-anchor="start" class="s" font-size="13">delegate —</text>
+<text x="140" y="173" text-anchor="start" class="s" font-size="13">your stake key</text>
+<text x="140" y="190" text-anchor="start" class="s" font-size="13">points at a pool</text>
+<path class="eg ada" d="M120 322 L120 408" marker-end="url(#ah-stake-loop-narrow-ada)"/>
+<text x="140" y="352" text-anchor="start" class="s" font-size="13">makes blocks</text>
+<text x="140" y="369" text-anchor="start" class="s" font-size="13">when the lottery</text>
+<text x="140" y="386" text-anchor="start" class="s" font-size="13">picks it</text>
+<path class="eg gold" d="M174 470 C352 470 352 70 182 70" marker-end="url(#ah-stake-loop-narrow-gold)"/>
+<text x="298" y="262" text-anchor="end" class="b gold-t" font-size="14">rewards</text>
+<text x="298" y="280" text-anchor="end" class="s" font-size="12.5">every 5 days</text>
+</svg>
+      </div>
+      <div class="facts">
+        <span>Coins never leave your wallet</span>
+        <span>No lock-up: spend any time</span>
+        <span>2 ₳ deposit, refunded when you stop</span>
+        <span>You cannot lose coins by staking</span>
+        <span>One epoch = 5 days</span>
+      </div>
+
+      <h3 class="sub-h">Why stake at all?</h3>
+      <div class="why">
+        <div><b>It keeps Cardano safe</b><p>To cheat, someone would need most of all staked ada — and would be wrecking what they own.</p></div>
+        <div><b>Little energy</b><p>A lottery weighted by stake picks who adds each block. No mining race, no warehouses of machines.</p></div>
+        <div><b>Your stake is a vote</b><p>Good pools attract stake; poor ones lose it. Move yours any time, with one signature.</p></div>
+      </div>
+
+      <h3 class="sub-h">Where do the rewards come from?</h3>
+      <div class="stage">
+        <svg class="dg wide" viewBox="0 0 1100 440" role="img" aria-label="Rewards come from new ada released from the reserve and from transaction fees; 20 percent goes to the treasury, the rest to pools by stake and blocks made; each pool takes its fixed cost and margin, and the rest is shared among its delegators by stake">
+<defs></defs>
+<path class="band gold" d="M150.0 120.0 C285.0 120.0 285.0 210.0 420.0 210.0" style="stroke-width:34"/>
+<path class="band gold" d="M150.0 320.0 C285.0 320.0 285.0 240.0 420.0 240.0" style="stroke-width:12"/>
+<path class="band treas" d="M440.0 205.0 C580.0 205.0 580.0 100.0 720.0 100.0" style="stroke-width:12"/>
+<path class="band gold" d="M440.0 235.0 C580.0 235.0 580.0 300.0 720.0 300.0" style="stroke-width:34"/>
+<path class="band cost" d="M740.0 280.0 C860.0 280.0 860.0 200.0 980.0 200.0" style="stroke-width:6"/>
+<path class="band gold" d="M740.0 310.0 C860.0 310.0 860.0 350.0 980.0 350.0" style="stroke-width:28"/>
+<g class="nd reserve"><circle cx="120" cy="120" r="62"/>
+<text x="120" y="117.2" font-size="15" class="b">Reserve</text>
+<text x="120" y="135.2" font-size="12" class="s">new ada</text>
+</g>
+<g class="nd fees"><circle cx="120" cy="320" r="46"/>
+<text x="120" y="329" font-size="13" class="b">Fees</text>
+</g>
+<g class="nd pot"><circle cx="440" cy="222" r="64"/>
+<text x="440" y="219.2" font-size="15" class="b">Rewards</text>
+<text x="440" y="237.2" font-size="12" class="s">each epoch</text>
+</g>
+<g class="nd treas"><circle cx="740" cy="100" r="52"/>
+<text x="740" y="109" font-size="13" class="b">Treasury</text>
+</g>
+<g class="nd stk"><circle cx="740" cy="300" r="58"/>
+<text x="740" y="308.1" font-size="14" class="b">Pools</text>
+</g>
+<g class="nd cost"><circle cx="1000" cy="200" r="40"/>
+<text x="1000" y="207.9" font-size="11" class="s">pool</text>
+</g>
+<g class="nd recv"><circle cx="1000" cy="350" r="52"/>
+<text x="1000" y="359" font-size="14" class="b">You</text>
+</g>
+<text x="120" y="206" text-anchor="middle" class="s" font-size="12.5">0.3% of what is left,</text>
+<text x="120" y="222" text-anchor="middle" class="s" font-size="12.5">each epoch</text>
+<text x="120" y="390" text-anchor="middle" class="s" font-size="12.5">paid on every transaction</text>
+<text x="590" y="118" text-anchor="middle" class="b" font-size="15">20%</text>
+<text x="590" y="300" text-anchor="middle" class="b" font-size="15">80%</text>
+<text x="802" y="94" text-anchor="start" class="s" font-size="12.5">funds Cardano’s future;</text>
+<text x="802" y="110" text-anchor="start" class="s" font-size="12.5">holders vote how it is spent</text>
+<text x="740" y="386" text-anchor="middle" class="s" font-size="12.5">split by stake</text>
+<text x="740" y="402" text-anchor="middle" class="s" font-size="12.5">and blocks made</text>
+<text x="1000" y="140" text-anchor="middle" class="s" font-size="12.5">fixed cost</text>
+<text x="1000" y="156" text-anchor="middle" class="s" font-size="12.5">+ margin</text>
+<text x="1000" y="428" text-anchor="middle" class="s" font-size="12.5">the rest, by stake</text>
+</svg>
+        <svg class="dg narrow" viewBox="0 0 360 760" role="img" aria-label="Rewards come from new ada released from the reserve and from transaction fees; 20 percent goes to the treasury, the rest to pools; each pool takes its cost and margin, and the rest is shared among its delegators">
+<defs></defs>
+<path class="band gold" d="M100.0 90.0 C100.0 195.0 180.0 195.0 180.0 300.0" style="stroke-width:26"/>
+<path class="band gold" d="M270.0 90.0 C270.0 195.0 190.0 195.0 190.0 300.0" style="stroke-width:9"/>
+<path class="band treas" d="M170.0 330.0 C170.0 425.0 90.0 425.0 90.0 520.0" style="stroke-width:9"/>
+<path class="band gold" d="M195.0 330.0 C195.0 425.0 270.0 425.0 270.0 520.0" style="stroke-width:26"/>
+<path class="band cost" d="M260.0 560.0 C260.0 630.0 170.0 630.0 170.0 700.0" style="stroke-width:5"/>
+<path class="band gold" d="M280.0 560.0 C280.0 630.0 290.0 630.0 290.0 700.0" style="stroke-width:22"/>
+<g class="nd reserve"><circle cx="100" cy="70" r="44"/>
+<text x="100" y="77.9" font-size="12" class="b">Reserve</text>
+</g>
+<g class="nd fees"><circle cx="270" cy="70" r="36"/>
+<text x="270" y="76.8" font-size="11.5" class="b">Fees</text>
+</g>
+<g class="nd pot"><circle cx="185" cy="320" r="50"/>
+<text x="185" y="327" font-size="12.5" class="b">Rewards</text>
+</g>
+<text x="245" y="300" text-anchor="start" class="s" font-size="11.5">each epoch</text>
+<text x="112" y="430" text-anchor="middle" class="b" font-size="14">20%</text>
+<text x="248" y="430" text-anchor="middle" class="b" font-size="14">80%</text>
+<g class="nd treas"><circle cx="90" cy="540" r="42"/>
+<text x="90" y="547.3" font-size="11" class="b">Treasury</text>
+</g>
+<g class="nd stk"><circle cx="270" cy="540" r="46"/>
+<text x="270" y="547.9" font-size="12" class="b">Pools</text>
+</g>
+<g class="nd cost"><circle cx="170" cy="712" r="32"/>
+</g>
+<g class="nd recv"><circle cx="290" cy="712" r="40"/>
+<text x="290" y="719.3" font-size="12" class="b">You</text>
+</g>
+<text x="170" y="756" text-anchor="middle" class="s" font-size="11.5">cost + margin</text>
+<text x="90" y="600" text-anchor="middle" class="s" font-size="11.5">funds Cardano</text>
+</svg>
+      </div>
+      <p class="note"><span><b>It is not interest</b> — nobody borrows your ada. New ada comes from the <b>reserve</b>, set aside at the start so the total ends at 45 billion. A little is released every epoch, and the reserve shrinks, so rewards slowly fall: roughly <b>2–3% a year</b> today.</span></p>
+
+      <h3 class="sub-h">When do they arrive?</h3>
+      <div class="timeline" aria-label="You delegate in epoch N; the first rewards arrive at the start of epoch N+4, about 15 to 20 days later, then every 5 days">
+        <div class="ep"><span class="c">N</span><b>You delegate</b><small>one signature</small></div>
+        <div class="ep"><span class="c">N+1</span><b>Snapshot</b><small>your stake is counted</small></div>
+        <div class="ep"><span class="c">N+2</span><b>It works</b><small>your pool makes blocks with it</small></div>
+        <div class="ep"><span class="c">N+3</span><b>Worked out</b><small>rewards are calculated</small></div>
+        <div class="ep gold"><span class="c">N+4</span><b>First rewards</b><small>≈ 15–20 days in</small></div>
+        <div class="ep then"><span class="c">5d</span><b>Then every 5 days</b><small>while you stay</small></div>
+      </div>
+
+      <h3 class="sub-h">One pool, one epoch — an example</h3>
+      <div class="stage">
+        <div class="sum" role="img" aria-label="A pool earns 7,700 ada in an epoch, takes 170 ada fixed cost and a 1 percent margin of 75.30 ada, and shares 7,454.70 ada by stake; your 10,000 of its 20 million ada is 0.05 percent, so 3.73 ada for you">
+          <div class="term pool"><span class="c">7,700 ₳</span><b>Pool earned</b><small>this epoch</small></div>
+          <span class="op">−</span>
+          <div class="term minus"><span class="c">170 ₳</span><b>Fixed cost</b><small>the pool's running cost</small></div>
+          <span class="op">−</span>
+          <div class="term minus"><span class="c">75.30 ₳</span><b>1% margin</b><small>the pool's fee</small></div>
+          <span class="op">=</span>
+          <div class="term share"><span class="c">7,454.70 ₳</span><b>Shared by stake</b><small>among its delegators</small></div>
+          <span class="op">→</span>
+          <div class="term you"><span class="c">3.73 ₳</span><b>Yours</b><small>10,000 of its 20,000,000 ₳ = 0.05%</small></div>
+        </div>
+        <p class="calc-note">Every 5 days, about <b>3.73 ₳</b> — roughly <b>2.7% a year</b> on 10,000 ₳. Illustrative numbers.</p>
+      </div>
+      <p class="note"><span>Choosing a pool: a low fixed cost and margin leave more for you; <b>under 100% saturated</b> (about 75 million ₳ today) — past that, a pool's rewards stop growing and everyone in it gets less. cardafin shows both when you change pool.</span></p>
+    </section>
+
+    <!-- 8 -->
+    <section class="topic" id="twenty">
+      <h2>Wallets stop after 20 unused in a row.</h2>
+      <p class="section-intro">Coins further along are still yours — a wallet just won't look there. Click the circles.</p>
+      <div class="card gap-demo">
+        <div class="cells" id="cells"></div>
+        <p class="gap-verdict" id="verdict"></p>
+        <div class="legend">
+          <span><i style="background:var(--green)"></i>used</span>
+          <span><i style="border-color:var(--blue)"></i>checked</span>
+          <span><i style="background:var(--d-gold-line)"></i>used, past the stop: missed</span>
+        </div>
+      </div>
+      <p class="note"><span>Cardafin looks the way wallets do — 20 by default — and lets you look up to 100.</span></p>
+    </section>
+
+    <!-- FAQ -->
+    <section class="topic" id="faq">
+      <h2>Short answers.</h2>
+      <div class="faq">
+        <details><summary>Where does my change go, and does it count?</summary><p>To a change address of the same account, as a new coin. It counts in your balance straight away, and your wallet spends it in a later payment like any other coin. <a href="#change">See it step by step.</a></p></details>
+        <details><summary>I sent coins to an enterprise address. Are they lost?</summary><p>No. They are yours and spendable — they just earn no rewards. Send them to a base address to stake them.</p></details>
+        <details><summary>Is it safe to share an address or my stake address?</summary><p>Yes. Anyone can see what is there; nobody can spend without your keys. But sharing one base address reveals your stake part, and with it <a href="#privacy">your other addresses</a>.</p></details>
+        <details><summary>Why can't I spend some of my ada?</summary><p>A coin carrying tokens or NFTs must keep about 1–1.5 ₳ with it. That ada moves with the tokens; it is not gone.</p></details>
+        <details><summary>Will anyone ever ask for my recovery phrase?</summary><p>No website, app or support person needs it — cardafin never will. Anyone who asks is trying to steal from you.</p></details>
+      </div>
+    </section>
+
+    </div>
+  </div>
+</main>
+
+<footer class="footer">
+  <div class="wrap">
+    <span>cardafin · open source, Apache 2.0</span>
+    <nav aria-label="Footer"><a href="/build">How it's built</a><a href="/help">Help</a><a href="/explorer">Explorer</a></nav>
+  </div>
+</footer>
+<script type="module" src="/nav.mjs"></script>
+<script type="module" src="/help.mjs"></script>
+</body>
+</html>

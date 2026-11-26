@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1456f0">
+<title>Profile · cardafin</title>
+<link rel="icon" href="/mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/site.css">
+<style>
+  body { min-height: 100vh; display: flex; flex-direction: column; }
+  main.page { flex: 1; display: grid; justify-items: center; align-content: start; }
+  .person { width: 100%; max-width: 640px; padding: 0; }
+  .person .head { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 20px; padding: 24px; }
+  .person .who { flex: 1 1 200px; min-width: 0; }
+  .person h1 { font-size: 24px; font-weight: 700; letter-spacing: -.02em; overflow-wrap: anywhere; }
+  .person .handle { color: var(--muted); }
+  .person .since { color: var(--faint); font-size: 14px; }
+  .person .line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 14px 24px; border-top: 1px solid var(--line); }
+  .person .line p { flex: 1 1 260px; min-width: 0; color: var(--muted); font-size: 15px; }
+  .person .line b { color: var(--text); font-weight: 600; }
+  .person .empty { padding: 24px; display: grid; gap: 4px; }
+  .priv { margin-top: 16px; max-width: 640px; color: var(--faint); font-size: 13px; text-align: center; }
+</style>
+</head>
+<body>
+<header class="nav">
+  <div class="wrap nav-row">
+    <a class="brand" href="/"><img src="/mark.svg" alt="">cardafin</a>
+    <nav class="nav-links" aria-label="Main"><a href="/profile">Profile</a><a href="/wallets">Wallets</a><a href="/explorer">Explorer</a><a href="/help">Help</a></nav>
+    <div class="nav-actions" data-nav-actions>
+      <a class="btn btn-quiet" href="/signin" data-signed-out>Sign in</a>
+      <a class="btn btn-primary" href="/signin" data-signed-out>Create profile</a>
+      <a class="me-chip" href="/profile" data-signed-in hidden><span class="avatar sm" data-me-initial>·</span><span data-me-name>Your profile</span></a>
+    </div>
+  </div>
+</header>
+
+<main class="wrap page">
+  <section class="card person" id="person" aria-live="polite"><div class="empty"><p class="muted">Loading…</p></div></section>
+  <p class="priv">A public profile shows only a username and a display name.</p>
+</main>
+
+<footer class="footer">
+  <div class="wrap">
+    <span>cardafin · open source, Apache 2.0</span>
+    <nav aria-label="Footer"><a href="/build">How it's built</a><a href="/help">Help</a><a href="/explorer">Explorer</a></nav>
+  </div>
+</footer>
+<div class="toast" id="toast" role="status"></div>
+<script type="module" src="/nav.mjs"></script>
+<script type="module" src="/person.mjs"></script>
+</body>
+</html>

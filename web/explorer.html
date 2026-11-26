@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1456f0">
+<title>Explorer · cardafin</title>
+<link rel="icon" href="/mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/site.css">
+<style>
+  main.page { display: grid; gap: 24px; }
+  a.link { color: var(--blue); }
+  a.link:hover { text-decoration: underline; }
+
+  /* the search bar and the network marker */
+  .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
+  .search { flex: 1 1 420px; min-width: 0; display: flex; gap: 8px; }
+  .search .input { min-width: 0; }
+  .net { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; }
+  .switch { display: inline-flex; gap: 8px; align-items: center; min-height: 44px; font-size: 13px; color: var(--muted); cursor: pointer; user-select: none; }
+  .switch input { accent-color: var(--blue); width: 16px; height: 16px; margin: 0; }
+
+  /* a view's head */
+  .crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 14px; color: var(--faint); }
+  .crumbs a { color: var(--muted); min-height: 32px; display: inline-flex; align-items: center; }
+  .crumbs a:hover { color: var(--blue); }
+  .title { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 16px 24px; }
+  .title > div { min-width: 0; flex: 1 1 320px; }
+  .title .sub { color: var(--muted); margin-top: 4px; }
+  .kicker { font-size: 13px; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
+  .idline { display: flex; align-items: center; gap: 4px 8px; flex-wrap: wrap; margin-top: 8px; }
+  .idline span { min-width: 0; font-family: var(--mono); font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
+  .nftimg { width: 120px; height: 120px; border-radius: 12px; border: 1px solid var(--line); flex: none; }
+
+  /* overview */
+  .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+  @media (max-width: 760px) { .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .stat { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 18px; min-width: 0; }
+  .stat b { display: block; font-size: 22px; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+  .stat span { display: block; font-size: 13px; color: var(--muted); }
+  .progress { height: 4px; border-radius: 99px; background: var(--blue-bg); overflow: hidden; margin: 8px 0 6px; }
+  .progress i { display: block; height: 100%; background: var(--blue); }
+  .cols { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+  @media (max-width: 1000px) { .cols { grid-template-columns: minmax(0, 1fr); } }
+  .stack { display: grid; gap: 24px; min-width: 0; }
+
+  /* cards holding a table run edge to edge */
+  .card.flush { padding: 0; overflow: hidden; min-width: 0; }
+  .card.flush > .card-head { padding: 20px 24px 14px; }
+  .card.flush > .empty, .card.flush > .note { padding: 0 24px 20px; }
+  .card.flush .table-box + .note { padding-top: 12px; }
+  table.data td.mono, table.data .mono { font-size: 13px; }
+  table.data td small, .cell-sub { display: block; color: var(--faint); font-size: 13px; }
+  table.data td .lbl { font-weight: 600; }
+  table.data td.top { vertical-align: top; }
+  table.data td.r, table.data a.mono, table.data td small.mono { white-space: nowrap; }
+  .lines { display: grid; gap: 2px; }
+  .lines > * { white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .r .lines { justify-items: end; }
+  .who { max-width: 340px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pager { display: flex; gap: 8px; justify-content: space-between; align-items: center; padding: 12px 24px; border-top: 1px solid var(--line); font-size: 14px; color: var(--muted); }
+  .sat { display: inline-flex; align-items: center; gap: 8px; }
+  .sat .bar { width: 64px; height: 4px; border-radius: 99px; background: var(--blue-bg); overflow: hidden; }
+  .sat .bar i { display: block; height: 100%; background: var(--blue); }
+  .sat.over .bar i { background: var(--red); }
+  .pos { color: var(--green); }
+  .neg { color: var(--red); }
+  .empty { color: var(--muted); font-size: 14px; }
+  .note { font-size: 13px; color: var(--faint); }
+  @media (max-width: 600px) { .hide-sm { display: none; } .who { max-width: 200px; } }
+
+  /* key / value rows */
+  .kv { display: grid; margin: 0; }
+  .kv > div { display: flex; flex-wrap: wrap; gap: 2px 16px; padding: 12px 24px; border-top: 1px solid var(--line); }
+  .kv > div:first-child { border-top: 0; }
+  .kv dt { flex: 0 0 180px; color: var(--muted); font-size: 14px; padding-top: 1px; }
+  .kv dd { flex: 1 1 260px; margin: 0; min-width: 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+  .kv dd small { display: block; color: var(--faint); font-size: 13px; }
+  .kv dd .mono { font-size: 13px; }
+  .card.kv-card { padding: 4px 0; }
+</style>
+</head>
+<body>
+<header class="nav">
+  <div class="wrap nav-row">
+    <a class="brand" href="/"><img src="/mark.svg" alt="">cardafin</a>
+    <nav class="nav-links" aria-label="Main"><a href="/profile">Profile</a><a href="/wallets">Wallets</a><a href="/explorer" aria-current="page">Explorer</a><a href="/help">Help</a></nav>
+    <div class="nav-actions" data-nav-actions>
+      <a class="btn btn-quiet" href="/signin" data-signed-out>Sign in</a>
+      <a class="btn btn-primary" href="/signin" data-signed-out>Create profile</a>
+      <a class="me-chip" href="/profile" data-signed-in hidden><span class="avatar sm" data-me-initial>·</span><span data-me-name>Your profile</span></a>
+    </div>
+  </div>
+</header>
+
+<main class="wrap page">
+  <div class="toolbar">
+    <form class="search" id="search" role="search">
+      <input class="input" id="q" name="q" autocomplete="off" spellcheck="false" placeholder="Transaction, address, asset, pool or name" aria-label="Search the chain">
+      <button class="btn btn-primary" type="submit">Search</button>
+    </form>
+    <div class="net">
+      <span class="tag amber" id="net-tag">Test network</span>
+      <label class="switch" id="labels-switch" title="Names the test network gives its fixtures. A real network has none."><input type="checkbox" id="labels" checked> Show test-network names</label>
+    </div>
+  </div>
+  <div id="view" aria-live="polite"><p class="empty">Loading…</p></div>
+</main>
+
+<footer class="footer">
+  <div class="wrap">
+    <span>cardafin · open source, Apache 2.0</span>
+    <nav aria-label="Footer"><a href="/build">How it's built</a><a href="/help">Help</a><a href="/explorer">Explorer</a></nav>
+  </div>
+</footer>
+<div class="toast" id="toast" role="status"></div>
+<script type="module" src="/nav.mjs"></script>
+<script type="module" src="/explorer.mjs"></script>
+</body>
+</html>

@@ -75,11 +75,11 @@ test("capability routes are behind the same auth gate as everything else", async
 test("an unwritten route answers 501 and names the brief that finishes it", async () => {
   const s = await serve(CAPABILITIES);
   try {
-    const res = await fetch(`${s.url}/v1/identity/verify`, { method: "POST", headers: JSON_POST, body: "{}" });
+    const res = await fetch(`${s.url}/v1/networks`, { headers: AUTH });
     assert.equal(res.status, 501);
     const body = (await res.json()) as { error: { code: string; details: { readme: string } } };
     assert.equal(body.error.code, "NOT_IMPLEMENTED");
-    assert.equal(body.error.details.readme, "src/capabilities/identity/README.md");
+    assert.equal(body.error.details.readme, "src/capabilities/networks/README.md");
   } finally {
     await s.close();
   }

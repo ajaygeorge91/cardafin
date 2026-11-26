@@ -27,7 +27,15 @@ import { CardafinError, isCardafinError } from "../core/errors.ts";
 import { validateNativeScript } from "../core/native-script.ts";
 import type { PolicyInfo } from "../core/plan.ts";
 import type { Config } from "../config.ts";
-import type { CapabilityContext, CapabilityModule } from "../capabilities/types.ts";
+import type {
+  CapabilityContext,
+  CapabilityModule,
+  CapabilityResult,
+  RouteAccess,
+  SetCookie,
+} from "../capabilities/types.ts";
+import { SESSION_COOKIE, SESSION_TOKEN_PREFIX } from "../capabilities/types.ts";
+import type { Session } from "../ports/sessions.ts";
 import type { Clock } from "../ports/clock.ts";
 import type { Logger } from "../ports/logger.ts";
 import { systemClock } from "../services/clock.ts";
@@ -54,6 +62,14 @@ export type RouterDeps = {
   capabilities?: readonly CapabilityModule[];
   /** Injected so anything that expires is testable without sleeping. */
   clock?: Clock;
+  /**
+   * The ports user-facing modules need — database, mailer, session and
+   * account stores — from the composition root (`src/http/services.ts`).
+   * Without them those routes answer 503 NOT_CONFIGURED.
+   */
+  services?: Omit<CapabilityContext, "network" | "log" | "clock">;
+  /** Mark session cookies `Secure`. On for anything served over HTTPS; off for the local console. */
+  secureCookies?: boolean;
 };
 
 type Method = "GET" | "POST";
@@ -108,6 +124,19 @@ function statusForCode(code: ErrorCode): number {
       return 400;
     case "INSUFFICIENT_FUNDS":
       return 402;
+    case "INVALID_SIGNATURE":
+    case "UNKNOWN_CHALLENGE":
+    case "CHALLENGE_EXPIRED":
+    case "WRONG_DOMAIN":
+    case "NOT_SIGNED_IN":
+    case "INVALID_CODE":
+      return 401;
+    case "CONFLICT":
+      return 409;
+    case "RATE_LIMITED":
+      return 429;
+    case "NOT_CONFIGURED":
+      return 503;
     case "MAINNET_NOT_CONFIRMED":
       return 403;
     case "NOT_IMPLEMENTED":
@@ -480,11 +509,16 @@ export const CORE_V1_PATHS: readonly string[] = ["/v1/health", ...Object.keys(PR
  * collides with a v1 route or another capability throws at construction
  * rather than being silently shadowed.
  */
+type MountedRoute = {
+  access: RouteAccess;
+  run: (c: Ctx, session: Session | undefined) => Promise<CapabilityResult>;
+};
+
 function mountCapabilities(
   capabilities: readonly CapabilityModule[],
   ctx: CapabilityContext,
-): Record<string, RouteTable> {
-  const mounted: Record<string, RouteTable> = {};
+): Record<string, Partial<Record<Method, MountedRoute>>> {
+  const mounted: Record<string, Partial<Record<Method, MountedRoute>>> = {};
 
   for (const capability of capabilities) {
     for (const route of capability.routes(ctx)) {
@@ -496,10 +530,21 @@ function mountCapabilities(
       if (table[route.method] !== undefined) {
         throw new Error(`two capabilities claim ${route.method} ${path}`);
       }
-      table[route.method] = async (c: Ctx): Promise<RouteResult> => {
-        const body =
-          c.req.method === "POST" ? parseJsonBody(await readBody(c.req, BODY_LIMIT_BYTES)) : {};
-        return await route.handler({ body, query: c.url.searchParams });
+      table[route.method] = {
+        access: route.access ?? "api-key",
+        run: async (c, session) => {
+          const body =
+            c.req.method === "POST" ? parseJsonBody(await readBody(c.req, BODY_LIMIT_BYTES)) : {};
+          return await route.handler({
+            body,
+            query: c.url.searchParams,
+            ...(session ? { session } : {}),
+            client: {
+              ip: c.req.socket.remoteAddress ?? "",
+              userAgent: String(c.req.headers["user-agent"] ?? ""),
+            },
+          });
+        },
       };
     }
   }
@@ -507,15 +552,82 @@ function mountCapabilities(
   return mounted;
 }
 
+// --- user-facing routes: sessions, cookies, browser checks -------------------
+
+/** The session token from the cookie (web) or `Authorization: Bearer cfs_…` (app). */
+function sessionToken(req: IncomingMessage): string | undefined {
+  const auth = req.headers.authorization;
+  if (typeof auth === "string" && auth.startsWith(`Bearer ${SESSION_TOKEN_PREFIX}`)) {
+    return auth.slice("Bearer ".length);
+  }
+  for (const part of String(req.headers.cookie ?? "").split(";")) {
+    const [name, ...rest] = part.trim().split("=");
+    if (name === SESSION_COOKIE) {
+      const value = rest.join("=");
+      return value.startsWith(SESSION_TOKEN_PREFIX) ? value : undefined;
+    }
+  }
+  return undefined;
+}
+
+/**
+ * A cookie is sent by the browser on its own, so a POST that relies on one
+ * must come from our own pages: JSON only (a cross-site form cannot send
+ * that without a CORS preflight), and if the browser says where it came
+ * from, that must be here.
+ */
+const EXTENSION_SCHEMES = new Set(["chrome-extension:", "moz-extension:", "safari-web-extension:"]);
+
+function checkBrowserPost(req: IncomingMessage): void {
+  const type = String(req.headers["content-type"] ?? "");
+  if (!type.toLowerCase().startsWith("application/json")) {
+    throw new HttpError(415, "UNSUPPORTED_MEDIA_TYPE", "send JSON, with Content-Type: application/json");
+  }
+  const origin = req.headers.origin;
+  if (typeof origin === "string" && origin !== "") {
+    let host = "";
+    let protocol = "";
+    try {
+      ({ host, protocol } = new URL(origin));
+    } catch {
+      host = "";
+    }
+    // A browser extension (the Cardafin Wallet) calls from its own origin. A web
+    // page cannot send one of these Origin values, so this opens nothing to
+    // cross-site requests; an extension able to reach this host can already
+    // make any request it likes.
+    if (EXTENSION_SCHEMES.has(protocol)) {
+      return;
+    }
+    if (host !== req.headers.host) {
+      throw new HttpError(403, "FORBIDDEN_ORIGIN", "cross-site requests are not accepted here");
+    }
+  }
+}
+
+function serializeCookie(cookie: SetCookie, secure: boolean): string {
+  return [
+    `${cookie.name}=${cookie.value}`,
+    "Path=/",
+    "HttpOnly",
+    "SameSite=Lax",
+    `Max-Age=${Math.max(0, Math.floor(cookie.maxAgeSeconds))}`,
+    ...(secure ? ["Secure"] : []),
+  ].join("; ");
+}
+
 export function createHttpHandler(
   deps: RouterDeps,
 ): (req: IncomingMessage, res: ServerResponse) => Promise<void> {
   const policies = deps.policies ?? new Map<string, PolicyInfo>();
+  const clock = deps.clock ?? systemClock;
   const capabilityRoutes = mountCapabilities(deps.capabilities ?? [], {
+    ...deps.services,
     network: deps.config.network,
     log: deps.log,
-    clock: deps.clock ?? systemClock,
+    clock,
   });
+  const authenticator = deps.services?.sessions;
 
   return async function handler(req: IncomingMessage, res: ServerResponse): Promise<void> {
     const start = Date.now();
@@ -532,24 +644,44 @@ export function createHttpHandler(
         return;
       }
 
+      const capabilityTable = capabilityRoutes[path];
+      const userRoute = capabilityTable?.[method];
+      if (userRoute && userRoute.access !== "api-key") {
+        // People, not machines: no API key; a session if there is one.
+        if (method === "POST") {
+          checkBrowserPost(req);
+        }
+        const token = sessionToken(req);
+        const session = token && authenticator ? await authenticator.authenticate(token, clock.now()) : undefined;
+        if (userRoute.access === "session" && !session) {
+          throw new CardafinError("NOT_SIGNED_IN", "sign in first");
+        }
+        const result = await userRoute.run({ req, url, deps, policies }, session);
+        status = result.status;
+        if (result.cookies?.length) {
+          res.setHeader("Set-Cookie", result.cookies.map((c) => serializeCookie(c, deps.secureCookies === true)));
+        }
+        res.setHeader("Cache-Control", "no-store");
+        sendJson(res, result.status, result.body);
+        return;
+      }
+
       requireAuth(req, deps.config.apiKeys);
 
-      const table = PROTECTED_ROUTES[path] ?? capabilityRoutes[path];
-      if (!table) {
+      const coreTable = PROTECTED_ROUTES[path];
+      const methods = coreTable ? Object.keys(coreTable) : Object.keys(capabilityTable ?? {});
+      if (!coreTable && !capabilityTable) {
         throw new HttpError(404, "NOT_FOUND", "not found");
       }
-      const route = table[method];
-      if (!route) {
-        throw new HttpError(
-          405,
-          "METHOD_NOT_ALLOWED",
-          "method not allowed",
-          undefined,
-          Object.keys(table).join(", "),
-        );
+      const coreRoute = coreTable?.[method];
+      const machineRoute = capabilityTable?.[method];
+      if (!coreRoute && !machineRoute) {
+        throw new HttpError(405, "METHOD_NOT_ALLOWED", "method not allowed", undefined, methods.join(", "));
       }
 
-      const result = await route({ req, url, deps, policies });
+      const result = coreRoute
+        ? await coreRoute({ req, url, deps, policies })
+        : await machineRoute!.run({ req, url, deps, policies }, undefined);
       status = result.status;
       sendJson(res, result.status, result.body);
     } catch (e) {

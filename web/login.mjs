@@ -25,11 +25,19 @@ export function fromHexUtf8(hex) {
   return new TextDecoder().decode(bytes);
 }
 
-/** A 501 while `identity` is unwritten is a normal answer here, not a throw. */
-export async function requestChallenge(call, { purpose = 'login' } = {}) {
+/**
+ * The host the person sees in their address bar. The challenge is bound to
+ * it, and the wallet shows it to them in the message they sign.
+ */
+export function currentDomain() {
+  return globalThis.location?.host ?? '';
+}
+
+/** An error answer (a 501 from an unbuilt route, say) is returned, not thrown. */
+export async function requestChallenge(call, { purpose = 'login', domain = currentDomain() } = {}) {
   const res = await call('/v1/identity/challenge', {
     method: 'POST',
-    body: JSON.stringify({ purpose }),
+    body: JSON.stringify({ domain, purpose }),
   });
   return res;
 }
@@ -56,18 +64,20 @@ export async function signChallenge(api, challenge) {
 }
 
 /** Hand the signature back for verification. `nonce` ties it to the challenge. */
-export async function verifySignature(call, { nonce, signature, key }) {
+export async function verifySignature(call, { nonce, domain = currentDomain(), signature, key }) {
   return call('/v1/identity/verify', {
     method: 'POST',
-    body: JSON.stringify({ nonce, signature: { signature, key } }),
+    body: JSON.stringify({ nonce, domain, signature: { signature, key } }),
   });
 }
 
 /**
  * The flow as a list of `{ step, ok, detail }`, failed step included, so the
- * console can show how far it got rather than only that it stopped.
+ * console can show how far it got rather than only that it stopped. When it
+ * gets all the way, the last step also carries `identity`: what the server
+ * verified (the stake address, the network, the purpose).
  */
-export async function runLogin({ call, api, onStep = () => {} }) {
+export async function runLogin({ call, api, domain = currentDomain(), onStep = () => {} }) {
   const steps = [];
   const record = (step, ok, detail) => {
     const entry = { step, ok, detail };
@@ -76,7 +86,7 @@ export async function runLogin({ call, api, onStep = () => {} }) {
     return entry;
   };
 
-  const challengeRes = await requestChallenge(call);
+  const challengeRes = await requestChallenge(call, { domain });
   if (!challengeRes.ok) {
     record('request challenge', false, describe(challengeRes));
     return steps;
@@ -88,14 +98,33 @@ export async function runLogin({ call, api, onStep = () => {} }) {
   try {
     signed = await signChallenge(api, challenge);
   } catch (error) {
-    record('sign with wallet', false, error.message);
+    record('sign with wallet', false, describeWalletError(error));
     return steps;
   }
   record('sign with wallet', true, `${signed.rewardAddress.slice(0, 16)}…`);
 
-  const verified = await verifySignature(call, { nonce: challenge.nonce, ...signed });
-  record('verify on the server', verified.ok, describe(verified));
+  const verified = await verifySignature(call, { nonce: challenge.nonce, domain, ...signed });
+  if (verified.ok) {
+    const identity = verified.body;
+    const entry = { step: 'verify on the server', ok: true, detail: `signed in as ${identity.rewardAddress}`, identity };
+    steps.push(entry);
+    onStep(entry);
+  } else {
+    record('verify on the server', false, describe(verified));
+  }
   return steps;
+}
+
+/**
+ * A wallet's refusal in words. CIP-30 errors are `{ code, info }` objects,
+ * not Errors: DataSignError 3 is "the person said no", APIError -3 is
+ * "refused", and `info` says the rest.
+ */
+export function describeWalletError(error) {
+  if (error?.code === 3 || error?.code === -3) {
+    return 'you declined in the wallet, so nothing was signed';
+  }
+  return error?.info ?? error?.message ?? String(error);
 }
 
 /**
@@ -110,7 +139,7 @@ export function networkMismatch(serverNetwork, networkId) {
   if (walletMainnet === serverMainnet) {
     return undefined;
   }
-  return `This console is on ${serverNetwork} and the wallet is on `
+  return `cardafin here is on ${serverNetwork} and the wallet is on `
     + `${walletMainnet ? 'Mainnet' : 'a testnet'}. Switch the wallet's network before signing.`;
 }
 

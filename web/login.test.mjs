@@ -126,7 +126,7 @@ test('a wallet on the wrong network is stopped before anything is signed', async
   assert.equal(networkMismatch('Preview', 0), undefined);
   assert.equal(networkMismatch('Preprod', 0), undefined);
   assert.equal(networkMismatch('Mainnet', 1), undefined);
-  assert.match(networkMismatch('Preview', 1), /console is on Preview and the wallet is on Mainnet/);
+  assert.match(networkMismatch('Preview', 1), /cardafin here is on Preview and the wallet is on Mainnet/);
   assert.match(networkMismatch('Mainnet', 0), /wallet is on a testnet/);
 });
 
@@ -149,4 +149,51 @@ test('the api handle survives connecting, and a declined connection says so plai
     enableWallet({ name: 'Lace', async enable() { throw { code: -3 } } }),
     /declined/i,
   );
+});
+
+test('the challenge and the verification both name the domain the page is on', async () => {
+  const { runLogin } = await import('./login.mjs');
+  const { call, seen } = fakeServer({
+    '/v1/identity/challenge': CHALLENGE,
+    '/v1/identity/verify': { ok: true, status: 200, body: { rewardAddress: 'stake_test1...', network: 'Preview', purpose: 'login' } },
+  });
+  await runLogin({ call, api: fakeWallet(), domain: 'cardafin.example.com' });
+  assert.deepEqual(seen[0].body, { domain: 'cardafin.example.com', purpose: 'login' });
+  assert.equal(seen[1].body.domain, 'cardafin.example.com');
+});
+
+test('a verified login hands back the identity the server verified', async () => {
+  const { runLogin } = await import('./login.mjs');
+  const identity = { rewardAddress: 'stake_test1uexample', network: 'Preview', purpose: 'login', nonce: 'a'.repeat(64) };
+  const { call } = fakeServer({
+    '/v1/identity/challenge': CHALLENGE,
+    '/v1/identity/verify': { ok: true, status: 200, body: identity },
+  });
+  const steps = await runLogin({ call, api: fakeWallet(), domain: 'cardafin.example.com' });
+  assert.deepEqual(steps.at(-1).identity, identity);
+  assert.match(steps.at(-1).detail, /signed in as stake_test1uexample/);
+});
+
+test('a refused verification carries no identity and says why', async () => {
+  const { runLogin } = await import('./login.mjs');
+  const { call } = fakeServer({
+    '/v1/identity/challenge': CHALLENGE,
+    '/v1/identity/verify': {
+      ok: false, status: 401,
+      body: { error: { code: 'UNKNOWN_CHALLENGE', message: 'this challenge is unknown or has already been used' } },
+    },
+  });
+  const steps = await runLogin({ call, api: fakeWallet(), domain: 'cardafin.example.com' });
+  assert.equal(steps.at(-1).identity, undefined);
+  assert.match(steps.at(-1).detail, /UNKNOWN_CHALLENGE/);
+});
+
+test('a wallet that says no is described as a person declining, not as a crash', async () => {
+  const { runLogin, describeWalletError } = await import('./login.mjs');
+  const { call } = fakeServer({ '/v1/identity/challenge': CHALLENGE });
+  const declining = fakeWallet({ async signData() { throw { code: 3, info: 'user declined' }; } });
+  const steps = await runLogin({ call, api: declining, domain: 'cardafin.example.com' });
+  assert.deepEqual(steps.map((s) => s.ok), [true, false]);
+  assert.match(steps[1].detail, /you declined in the wallet/);
+  assert.equal(describeWalletError({ code: 1, info: 'no key for that address' }), 'no key for that address');
 });

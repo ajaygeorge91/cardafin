@@ -1,0 +1,28 @@
+{
+  "draftId": "wallets-next",
+  "savedAt": "2026-11-20T20:32:00.051Z",
+  "answers": {
+    "depth-default": {
+      "choice": "automatic"
+    },
+    "enterprise-change": {
+      "choice": "same-rule"
+    },
+    "modes": {
+      "choice": "profile-switch",
+      "note": "instead of profile global setitng, its shown in the wallet. along with other info, advanced will show menu and details for advanced users. "
+    },
+    "words": {
+      "choice": "cardano-words"
+    },
+    "prove-many": {
+      "choice": "later"
+    },
+    "watch-display": {
+      "choice": "beside"
+    },
+    "depth-max": {
+      "choice": "max-100"
+    }
+  }
+}

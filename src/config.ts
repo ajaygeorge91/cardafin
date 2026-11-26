@@ -22,6 +22,19 @@ export type Config = {
   mainnetConfirmed: boolean;
   httpPort: number;
   apiKeys: string[];
+  /**
+   * Profiles and sign-in: a Postgres database and an SMTP mailer. All three
+   * settings or none — without them those routes answer 503.
+   */
+  profiles?: { databaseUrl: string; smtpUrl: string; mailFrom: string };
+  /** Session cookies marked Secure. On unless CARDAFIN_COOKIE_SECURE=false (plain-http testing only). */
+  secureCookies: boolean;
+  /**
+   * "Continue with Google": an OAuth client from the Google Cloud console.
+   * All three settings or none — without them the Google routes say it is
+   * not configured and the pages show it switched off.
+   */
+  google?: { clientId: string; clientSecret: string; redirectUrl: string };
 };
 
 /** The exact string `CARDAFIN_MAINNET_CONFIRM` must hold to touch Mainnet. */
@@ -120,6 +133,61 @@ export function loadConfig(env: Record<string, string | undefined>): Result<Conf
     httpPort = parsed;
   }
 
+  const profileVars = {
+    DATABASE_URL: stripQuotes((env.DATABASE_URL ?? "").trim()),
+    SMTP_URL: stripQuotes((env.SMTP_URL ?? "").trim()),
+    MAIL_FROM: stripQuotes((env.MAIL_FROM ?? "").trim()),
+  };
+  const missing = Object.entries(profileVars).filter(([, v]) => v === "").map(([k]) => k);
+  if (missing.length > 0 && missing.length < 3) {
+    return fail(
+      "INVALID_REQUEST",
+      `profiles and sign-in need DATABASE_URL, SMTP_URL and MAIL_FROM together; missing ${missing.join(", ")}`,
+      { variables: missing },
+    );
+  }
+  if (missing.length === 0 && !/^postgres(ql)?:\/\//.test(profileVars.DATABASE_URL)) {
+    return fail("INVALID_REQUEST", "DATABASE_URL must be a postgres:// or postgresql:// URL", { variable: "DATABASE_URL" });
+  }
+  if (missing.length === 0 && !/^smtps?:\/\//.test(profileVars.SMTP_URL)) {
+    return fail("INVALID_REQUEST", "SMTP_URL must be an smtp:// or smtps:// URL", { variable: "SMTP_URL" });
+  }
+
+  const cookieSecureRaw = (env.CARDAFIN_COOKIE_SECURE ?? "").trim().toLowerCase();
+  if (cookieSecureRaw !== "" && cookieSecureRaw !== "true" && cookieSecureRaw !== "false") {
+    return fail("INVALID_REQUEST", "CARDAFIN_COOKIE_SECURE must be true or false", { variable: "CARDAFIN_COOKIE_SECURE" });
+  }
+
+  const googleVars = {
+    GOOGLE_CLIENT_ID: stripQuotes((env.GOOGLE_CLIENT_ID ?? "").trim()),
+    GOOGLE_CLIENT_SECRET: stripQuotes((env.GOOGLE_CLIENT_SECRET ?? "").trim()),
+    GOOGLE_REDIRECT_URL: stripQuotes((env.GOOGLE_REDIRECT_URL ?? "").trim()),
+  };
+  const googleMissing = Object.entries(googleVars).filter(([, v]) => v === "").map(([k]) => k);
+  if (googleMissing.length > 0 && googleMissing.length < 3) {
+    return fail(
+      "INVALID_REQUEST",
+      `Google sign-in needs GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET and GOOGLE_REDIRECT_URL together; missing ${googleMissing.join(", ")}`,
+      { variables: googleMissing },
+    );
+  }
+  if (googleMissing.length === 0) {
+    let redirect: URL | undefined;
+    try {
+      redirect = new URL(googleVars.GOOGLE_REDIRECT_URL);
+    } catch {
+      redirect = undefined;
+    }
+    const local = redirect?.hostname === "localhost" || redirect?.hostname === "127.0.0.1";
+    if (!redirect || !(redirect.protocol === "https:" || (redirect.protocol === "http:" && local)) || redirect.pathname !== "/v1/sessions/google/callback") {
+      return fail(
+        "INVALID_REQUEST",
+        "GOOGLE_REDIRECT_URL must be https://<your host>/v1/sessions/google/callback (http only for localhost)",
+        { variable: "GOOGLE_REDIRECT_URL" },
+      );
+    }
+  }
+
   const apiKeys = (env.CARDAFIN_API_KEYS ?? "")
     .split(",")
     .map((k) => k.trim())
@@ -133,12 +201,20 @@ export function loadConfig(env: Record<string, string | undefined>): Result<Conf
     mainnetConfirmed,
     httpPort,
     apiKeys,
+    ...(missing.length === 0
+      ? { profiles: { databaseUrl: profileVars.DATABASE_URL, smtpUrl: profileVars.SMTP_URL, mailFrom: profileVars.MAIL_FROM } }
+      : {}),
+    secureCookies: cookieSecureRaw !== "false",
+    ...(googleMissing.length === 0
+      ? { google: { clientId: googleVars.GOOGLE_CLIENT_ID, clientSecret: googleVars.GOOGLE_CLIENT_SECRET, redirectUrl: googleVars.GOOGLE_REDIRECT_URL } }
+      : {}),
   });
 }
 
 /** Everything the logger must scrub. Order is irrelevant; duplicates are not. */
 export function secretsOf(config: Config): string[] {
-  return [config.mnemonic, config.blockfrostProjectId].filter(
+  // The database and SMTP URLs can carry passwords.
+  return [config.mnemonic, config.blockfrostProjectId, config.profiles?.databaseUrl ?? "", config.profiles?.smtpUrl ?? "", config.google?.clientSecret ?? ""].filter(
     (s) => typeof s === "string" && s !== "",
   );
 }

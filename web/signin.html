@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1456f0">
+<title>Sign in · cardafin</title>
+<link rel="icon" href="/mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/site.css">
+<style>
+  body { min-height: 100vh; display: flex; flex-direction: column; }
+  .top { background: var(--surface); border-bottom: 1px solid var(--line); }
+  .top .wrap { min-height: 64px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+  .center { flex: 1; display: grid; place-items: start center; padding: clamp(32px, 7vw, 72px) 16px 64px; }
+  .panel { width: min(100%, 440px); display: grid; gap: 16px; }
+  .panel .card { display: grid; gap: 20px; padding: clamp(20px, 5vw, 32px); }
+  .panel h1 { font-size: 26px; font-weight: 700; letter-spacing: -.02em; line-height: 1.2; }
+  .panel .sub { color: var(--muted); margin-top: 4px; font-size: 15px; }
+  .rules { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
+  .rules li { display: flex; gap: 8px; align-items: center; }
+  .rules li::before { content: ""; width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid var(--line-2); flex: none; }
+  .rules li.pass { color: var(--text); }
+  .rules li.pass::before { background: var(--green); border-color: var(--green); }
+  .rules li.fail { color: var(--red); }
+  .rules li.fail::before { background: var(--red); border-color: var(--red); }
+  .availability { font-size: 14px; font-weight: 600; min-height: 1.3em; }
+  .availability.yes { color: var(--green); }
+  .availability.no { color: var(--red); }
+  .sent-to { color: var(--text); font-weight: 600; }
+  .links { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; font-size: 14px; }
+  .linkish { min-height: 44px; background: none; border: none; padding: 0; color: var(--blue); font-weight: 600; font-size: 14px; }
+  .linkish:hover { text-decoration: underline; }
+  .linkish:disabled { color: var(--faint); text-decoration: none; cursor: default; }
+  .dev { justify-self: start; font-size: 13px; font-weight: 600; color: var(--amber); padding: 4px 10px; border-radius: 8px; border: 1px dashed var(--amber); background: var(--amber-bg); }
+  .pending { display: flex; gap: 12px; align-items: center; padding: 12px 14px; border-radius: 10px; background: var(--page); border: 1px solid var(--line); }
+  .pending .wallet-mark { background: var(--blue-bg); }
+  .pending b { display: block; }
+  .pending small { color: var(--muted); font-family: var(--mono); font-size: 12px; }
+  .google-btn { width: 100%; gap: 10px; }
+  .google-btn .g { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: var(--blue-bg); color: var(--blue); font-size: 13px; font-weight: 700; }
+  .fine { font-size: 13px; color: var(--muted); text-align: center; }
+  .fine a { color: var(--blue); font-weight: 600; }
+  #password-field[hidden] { display: none; }
+  .card form .error-text:empty { display: none; }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="/"><img src="/mark.svg" alt="">cardafin</a>
+    <a class="btn btn-quiet btn-sm" href="/">Back to cardafin</a>
+  </div>
+</header>
+
+<main class="center">
+  <div class="panel">
+    <div class="notice warn" id="page-error" role="alert" hidden><span class="dot">!</span><div id="page-error-text"></div></div>
+
+    <!-- 1. choose: email (code or password), Google, or a wallet -->
+    <section class="card" data-step="choose">
+      <div>
+        <h1>Sign in</h1>
+        <p class="sub">New here? Your email creates your profile.</p>
+      </div>
+      <form class="field" id="email-form" novalidate style="gap:12px">
+        <div class="field">
+          <label for="email">Email</label>
+          <input class="input" id="email" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com" required>
+        </div>
+        <div class="field" id="password-field" hidden>
+          <label for="password">Password</label>
+          <input class="input" id="password" type="password" autocomplete="current-password" minlength="8">
+        </div>
+        <p class="error-text" id="email-error" role="alert"></p>
+        <button class="btn btn-primary btn-lg btn-block" type="submit" id="email-submit">Continue</button>
+        <button class="linkish" type="button" id="password-toggle" style="justify-self:center">Use a password instead</button>
+      </form>
+      <div class="divider">or</div>
+      <div class="field">
+        <a class="btn btn-ghost btn-lg google-btn" href="/v1/sessions/google/start?mode=signin" id="google"><span class="g" aria-hidden="true">G</span>Continue with Google</a>
+        <p class="hint" id="google-off" hidden>Google sign-in is not set up on this server.</p>
+      </div>
+      <div class="field" id="wallet">
+        <span class="label">Or a wallet you've attached</span>
+        <div class="wallet-list" id="wallet-list"></div>
+        <p class="error-text" id="wallet-error" role="alert"></p>
+      </div>
+      <p class="fine">A wallet signs a short message. Nothing moves. <a href="/help#stake">What is signed?</a></p>
+    </section>
+
+    <!-- 1b. a wallet with no profile yet -->
+    <section class="card" data-step="no-account" hidden>
+      <div>
+        <h1>This wallet isn't on a profile yet</h1>
+        <p class="sub">Create your profile with your email. We'll attach this wallet after.</p>
+      </div>
+      <div class="pending"><span class="wallet-mark" data-pending-initial>W</span><div><b data-pending-label>Wallet</b><small data-pending-address></small></div></div>
+      <form class="field" id="email-form-2" novalidate>
+        <label for="email-2">Your email</label>
+        <input class="input" id="email-2" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com" required>
+        <p class="error-text" id="email-error-2" role="alert"></p>
+        <button class="btn btn-primary btn-lg btn-block" type="submit">Send me a code</button>
+      </form>
+      <div class="links"><button class="linkish" type="button" data-back>Use something else</button></div>
+    </section>
+
+    <!-- 2. the emailed code -->
+    <section class="card" data-step="code" hidden>
+      <div>
+        <h1>Check your email</h1>
+        <p class="sub">We sent a 6-digit code to <span class="sent-to" id="sent-to"></span>. It expires in 10 minutes.</p>
+      </div>
+      <form class="field" id="code-form" novalidate>
+        <label for="code">Code</label>
+        <input class="input code" id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="······" required>
+        <p class="error-text" id="code-error" role="alert"></p>
+        <button class="btn btn-primary btn-lg btn-block" type="submit" id="code-submit">Verify</button>
+      </form>
+      <div class="links">
+        <button class="linkish" type="button" data-back>Different email</button>
+        <button class="linkish" type="button" id="resend">Send a new code</button>
+      </div>
+      <a class="dev" id="dev-inbox" href="/inbox" target="_blank" hidden>Dev: open the test inbox</a>
+    </section>
+
+    <!-- 2b. the second step: authenticator app -->
+    <section class="card" data-step="totp" hidden>
+      <div>
+        <h1>Two-step verification</h1>
+        <p class="sub" id="totp-sub">Enter the 6-digit code from your authenticator app.</p>
+      </div>
+      <form class="field" id="totp-form" novalidate>
+        <label for="totp-code" id="totp-label">Code</label>
+        <input class="input code" id="totp-code" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="······" required>
+        <input class="input" id="recovery-code" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="11" placeholder="xxxxx-xxxxx" hidden>
+        <p class="error-text" id="totp-error" role="alert"></p>
+        <button class="btn btn-primary btn-lg btn-block" type="submit" id="totp-submit">Verify</button>
+      </form>
+      <div class="links">
+        <button class="linkish" type="button" data-back>Start again</button>
+        <button class="linkish" type="button" id="recovery-toggle">Use a recovery code</button>
+      </div>
+    </section>
+
+    <!-- 3. username -->
+    <section class="card" data-step="username" hidden>
+      <div>
+        <h1>Choose your username</h1>
+        <p class="sub">How people find you on cardafin.</p>
+      </div>
+      <form class="field" id="username-form" novalidate>
+        <label for="username">Username</label>
+        <div class="input-prefix"><span>@</span><input class="input" id="username" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="30" placeholder="your_name" required></div>
+        <p class="availability" id="availability" aria-live="polite"></p>
+        <ul class="rules" id="rules">
+          <li data-rule="length">3 to 30 characters</li>
+          <li data-rule="characters">Letters, numbers and underscores</li>
+          <li data-rule="start">Starts with a letter</li>
+          <li data-rule="underscores">No double or trailing underscore</li>
+        </ul>
+        <p class="error-text" id="username-error" role="alert"></p>
+        <button class="btn btn-primary btn-lg btn-block" type="submit" id="username-submit" disabled>Create my profile</button>
+      </form>
+    </section>
+
+    <!-- 4. attach the wallet that started it -->
+    <section class="card" data-step="attach" hidden>
+      <div>
+        <h1>Attach your wallet</h1>
+        <p class="sub">Your wallet signs one more message, marked “link”. Then it can sign you in.</p>
+      </div>
+      <div class="pending"><span class="wallet-mark" data-pending-initial>W</span><div><b data-pending-label>Wallet</b><small data-pending-address></small></div></div>
+      <p class="error-text" id="attach-error" role="alert"></p>
+      <button class="btn btn-primary btn-lg btn-block" type="button" id="attach">Attach this wallet</button>
+      <button class="btn btn-quiet btn-block" type="button" id="skip-attach">Skip for now</button>
+    </section>
+  </div>
+</main>
+<div class="toast" id="toast" role="status"></div>
+<script type="module" src="/signin.mjs"></script>
+</body>
+</html>

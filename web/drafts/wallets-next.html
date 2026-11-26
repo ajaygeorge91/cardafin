@@ -1,0 +1,791 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wallets for everyone · draft · cardafin</title>
+<link rel="icon" href="../mark.svg">
+<style>
+  :root {
+    color-scheme: dark;
+    --night: #0b1c33; --deep: #081528; --panel: #112a45; --panel2: #15324f; --line: #27486a; --line2: #335a80;
+    --ice: #d3eaff; --muted: #9db8d3; --faint: #6f8dab;
+    --copper: #efb38c; --copper-bg: #3b2a20; --blue: #72bbec; --blue-bg: #15395a; --green: #6fd3a2; --green-bg: #17392c; --red: #f08a9c;
+    --mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-family: "Avenir Next", Avenir, system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 118px; }
+  body { margin: 0; background: var(--night); color: #f4f9ff; line-height: 1.5; }
+  a { color: inherit; }
+  h1, h2, h3, h4, p { margin: 0; }
+  code, .mono { font-family: var(--mono); font-size: .9em; color: var(--ice); }
+  .wrap { width: min(100% - 40px, 1120px); margin-inline: auto; }
+  [hidden] { display: none !important; }
+
+  /* top bar */
+  .bar { position: sticky; top: 0; z-index: 10; background: #0b1c33ee; backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+  .bar-row { display: flex; align-items: center; gap: 14px; height: 60px; }
+  .back { color: var(--muted); text-decoration: none; font-weight: 600; font-size: 14px; }
+  .back:hover { color: #fff; }
+  .bar-title { font-weight: 750; letter-spacing: -.01em; }
+  .chip { font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--line2); color: var(--muted); white-space: nowrap; }
+  .chip.copper { background: var(--copper-bg); border-color: #7a5238; color: var(--copper); }
+  .chip.green { background: var(--green-bg); border-color: #2f7656; color: var(--green); }
+  .chip.blue { background: var(--blue-bg); border-color: #2f6a99; color: var(--blue); }
+  .spacer { flex: 1; }
+  .progress { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
+  .dots { display: flex; gap: 4px; }
+  .dots i { width: 9px; height: 9px; border-radius: 50%; background: #1d3b5c; border: 1px solid var(--line2); }
+  .dots i.on { background: var(--copper); border-color: var(--copper); }
+  button { font: inherit; cursor: pointer; }
+  .btn { border-radius: 9px; padding: 8px 14px; font-weight: 700; font-size: 14px; border: 1px solid var(--line2); background: #1b3552; color: #f1f8ff; }
+  .btn:hover { background: #274868; }
+  .btn.primary { background: var(--copper); color: #252135; border-color: transparent; }
+  .btn.primary:hover { background: #ffd0ae; }
+  .btn:disabled { opacity: .5; cursor: default; }
+  .saved { font-size: 12px; color: var(--muted); max-width: 220px; text-align: right; }
+  @media (max-width: 700px) { .bar-row { height: auto; padding: 10px 0; flex-wrap: wrap; } .progress, .saved { display: none; } }
+  .tabs { display: flex; gap: 4px; overflow-x: auto; padding-bottom: 10px; scrollbar-width: none; }
+  .tabs a { text-decoration: none; font-size: 13px; font-weight: 650; color: var(--muted); padding: 6px 11px; border-radius: 8px; white-space: nowrap; }
+  .tabs a:hover { color: #fff; background: #15324f; }
+  .tabs a.active { color: #fff; background: var(--blue-bg); }
+
+  /* sections */
+  section { padding: 56px 0 8px; }
+  .eyebrow { font-size: 12px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--blue); margin-bottom: 8px; }
+  h2.title { font-size: clamp(28px, 3.4vw, 38px); letter-spacing: -.035em; line-height: 1.1; }
+  .intro { color: var(--muted); max-width: 700px; margin-top: 10px; font-size: 16px; }
+  .card { background: linear-gradient(165deg, var(--panel2), var(--panel)); border: 1px solid var(--line); border-radius: 16px; padding: 20px; }
+  .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  @media (max-width: 860px) { .grid2, .grid3 { grid-template-columns: 1fr; } }
+  .mt { margin-top: 26px; }
+  .note { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; border-radius: 12px; background: #0d2239; border: 1px solid var(--line); color: var(--muted); font-size: 14px; }
+  .note b { color: #fff; }
+  .note .icon { flex: none; width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; font-weight: 800; }
+  .note.warn .icon { background: var(--copper-bg); color: var(--copper); }
+  .note.info .icon { background: var(--blue-bg); color: var(--blue); }
+  .decide-link { display: inline-flex; align-items: center; gap: 6px; margin-top: 14px; font-size: 13px; font-weight: 700; color: var(--copper); text-decoration: none; }
+  .decide-link:hover { text-decoration: underline; }
+
+  /* hero */
+  .hero { display: grid; grid-template-columns: 1.1fr .9fr; gap: 40px; align-items: center; padding-top: 48px; }
+  @media (max-width: 860px) { .hero { grid-template-columns: 1fr; } }
+  .hero h1 { font-size: clamp(40px, 5.6vw, 64px); letter-spacing: -.05em; line-height: 1; }
+  .hero h1 em { font-style: normal; color: var(--blue); }
+  .hero .lede { color: var(--muted); font-size: 18px; margin-top: 18px; max-width: 560px; }
+  .points { list-style: none; padding: 0; margin: 24px 0 0; display: grid; gap: 12px; }
+  .points li { display: flex; gap: 12px; align-items: flex-start; }
+  .points .n { flex: none; width: 28px; height: 28px; border-radius: 9px; display: grid; place-items: center; font-weight: 800; font-size: 13px; background: var(--blue-bg); color: var(--blue); }
+  .points b { display: block; }
+  .points span { color: var(--muted); font-size: 14px; }
+
+  .profile { border-radius: 20px; padding: 22px; background: linear-gradient(160deg, #1a3d61, #10263f); border: 1px solid var(--line2); box-shadow: 0 30px 80px #02101fcc; }
+  .profile .head { display: flex; gap: 14px; align-items: center; }
+  .avatar { width: 56px; height: 56px; border-radius: 16px; display: grid; place-items: center; font-weight: 800; font-size: 22px; background: linear-gradient(135deg, var(--copper), #d98c6a); color: #2b1d17; }
+  .profile .name { font-size: 22px; font-weight: 800; letter-spacing: -.02em; }
+  .profile .email { color: var(--muted); font-size: 14px; }
+  .verified { color: var(--green); font-weight: 700; font-size: 12px; }
+  .methods { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+  .method { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 650; padding: 6px 10px; border-radius: 9px; background: #0d2239; border: 1px solid var(--line); }
+  .method.later { border-style: dashed; color: var(--faint); }
+  .method i { width: 8px; height: 8px; border-radius: 50%; background: var(--green); }
+  .method.later i { background: var(--faint); }
+  .holdings { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 16px; }
+  .holdings div { background: #0d2239; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+  .holdings b { display: block; font-size: 18px; }
+  .holdings span { font-size: 12px; color: var(--muted); }
+  .nft { display: flex; align-items: center; gap: 12px; margin-top: 14px; padding: 12px; border-radius: 12px; border: 1px solid #7a5238; background: linear-gradient(135deg, #3b2a20, #24314a); }
+  .nft .token { width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; font-weight: 800; background: var(--copper); color: #2b1d17; }
+  .nft small { color: var(--muted); display: block; font-size: 12px; }
+  .example { text-align: right; font-size: 11px; color: var(--faint); margin-top: 10px; }
+
+  /* hub */
+  .hub { display: grid; grid-template-columns: 1fr 1.2fr; gap: 26px; align-items: center; }
+  @media (max-width: 860px) { .hub { grid-template-columns: 1fr; } }
+  .hub svg { width: 100%; height: auto; }
+  .legend { display: grid; gap: 12px; }
+  .legend .row { display: flex; gap: 12px; align-items: flex-start; }
+  .legend .sw { flex: none; width: 14px; height: 14px; border-radius: 4px; margin-top: 4px; }
+  .legend p { color: var(--muted); font-size: 14px; }
+
+  /* flows */
+  .flow { display: grid; grid-template-columns: 1fr auto 1fr auto 1fr; gap: 10px; align-items: stretch; }
+  @media (max-width: 860px) { .flow { grid-template-columns: 1fr; } .flow .arrow { transform: rotate(90deg); } }
+  .arrow { align-self: center; color: var(--faint); font-size: 22px; text-align: center; }
+  .screen { border-radius: 14px; background: #0d2239; border: 1px solid var(--line); padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+  .screen .step { font-size: 11px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--faint); }
+  .screen h4 { font-size: 15px; }
+  .fake-input { border: 1px solid var(--line2); border-radius: 9px; padding: 9px 11px; font-family: var(--mono); font-size: 13px; color: var(--ice); background: #0a1b30; display: flex; justify-content: space-between; }
+  .fake-btn { border-radius: 9px; padding: 8px; text-align: center; font-weight: 700; font-size: 13px; background: var(--copper); color: #252135; }
+  .code-boxes { display: flex; gap: 6px; }
+  .code-boxes span { flex: 1; aspect-ratio: 1 / 1.15; display: grid; place-items: center; border-radius: 8px; border: 1px solid var(--line2); background: #0a1b30; font-family: var(--mono); font-size: 18px; font-weight: 700; }
+  .screen small { color: var(--muted); font-size: 12px; }
+  .ok { color: var(--green); }
+  .flow-title { display: flex; align-items: baseline; gap: 12px; margin: 30px 0 12px; }
+  .flow-title h3 { font-size: 19px; }
+  .flow-title span { color: var(--muted); font-size: 14px; }
+
+  /* rules */
+  .rule { display: flex; flex-direction: column; gap: 8px; }
+  .rule .num { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; font-weight: 800; background: var(--blue-bg); color: var(--blue); }
+  .rule h3 { font-size: 16px; }
+  .rule p { color: var(--muted); font-size: 14px; }
+  .rule .tag { margin-top: auto; align-self: flex-start; font-size: 11px; font-weight: 700; color: var(--green); background: var(--green-bg); border: 1px solid #2f7656; padding: 2px 8px; border-radius: 6px; }
+  .rule.important { border-color: #7a5238; }
+  .rule.important .num { background: var(--copper-bg); color: var(--copper); }
+
+  /* wallet tree */
+  .tree { display: grid; grid-template-columns: 180px 1fr; gap: 16px; align-items: center; }
+  @media (max-width: 860px) { .tree { grid-template-columns: 1fr; } }
+  .seed { border-radius: 14px; padding: 16px; background: #0d2239; border: 1px dashed var(--line2); text-align: center; }
+  .seed b { display: block; font-size: 15px; }
+  .seed small { color: var(--muted); }
+  .accounts { display: grid; gap: 12px; }
+  .account { display: grid; grid-template-columns: 210px 1fr; gap: 12px; align-items: center; }
+  @media (max-width: 860px) { .account { grid-template-columns: 1fr; } }
+  .stake { border-radius: 12px; padding: 10px 12px; border: 1px solid #2f6a99; background: var(--blue-bg); }
+  .stake.linked { border-color: var(--copper); box-shadow: 0 0 0 3px #efb38c22; }
+  .stake small { display: block; color: var(--muted); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; }
+  .stake .linkmark { float: right; font-size: 11px; font-weight: 800; color: var(--copper); }
+  .addrs { display: flex; flex-wrap: wrap; gap: 6px; }
+  .addrs span { font-family: var(--mono); font-size: 12px; padding: 5px 8px; border-radius: 7px; background: #0d2239; border: 1px solid var(--line); color: var(--muted); }
+  .addrs span.ent { border-style: dashed; }
+
+  .portfolio { display: grid; gap: 10px; }
+  .pf-row { display: grid; grid-template-columns: 1.3fr repeat(3, 1fr); gap: 10px; align-items: center; padding: 12px 14px; border-radius: 12px; background: #0d2239; border: 1px solid var(--line); font-size: 14px; }
+  .pf-row.total { background: linear-gradient(135deg, #1a3d61, #13304d); border-color: var(--line2); font-weight: 700; }
+  .pf-row .who { display: flex; gap: 10px; align-items: center; }
+  .pf-row .dot { width: 28px; height: 28px; border-radius: 9px; display: grid; place-items: center; font-size: 12px; font-weight: 800; color: #10263f; }
+  .pf-row small { color: var(--muted); display: block; font-size: 12px; font-weight: 500; }
+  .num-r { text-align: right; font-variant-numeric: tabular-nums; }
+
+  .testwallets { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+  @media (max-width: 860px) { .testwallets { grid-template-columns: repeat(2, 1fr); } }
+  .tw { border-radius: 14px; padding: 14px; background: #0d2239; border: 1px solid var(--line); display: flex; flex-direction: column; gap: 6px; }
+  .tw .dot { width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; font-weight: 800; color: #10263f; }
+  .tw b { font-size: 15px; }
+  .tw small { color: var(--muted); font-size: 12px; }
+
+  /* nft */
+  .resolve { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .resolve .node { padding: 10px 14px; border-radius: 12px; background: #0d2239; border: 1px solid var(--line); font-size: 14px; }
+  .resolve .node small { display: block; color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .08em; font-weight: 700; }
+  .resolve .node.hl { border-color: var(--copper); background: var(--copper-bg); }
+  .resolve .to { color: var(--faint); }
+  .model { position: relative; display: flex; flex-direction: column; gap: 12px; cursor: pointer; transition: border-color .15s, box-shadow .15s; }
+  .model:hover { border-color: var(--line2); }
+  .model.chosen { border-color: var(--copper); box-shadow: 0 0 0 3px #efb38c33; }
+  .model .letter { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; font-weight: 900; font-size: 18px; background: var(--blue-bg); color: var(--blue); }
+  .model.chosen .letter { background: var(--copper); color: #2b1d17; }
+  .model h3 { font-size: 19px; }
+  .model .story { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 13px; }
+  .model .story span { padding: 5px 9px; border-radius: 8px; background: #0d2239; border: 1px solid var(--line); }
+  .pros { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; font-size: 14px; }
+  .pros li { display: flex; gap: 8px; }
+  .pros .p { color: var(--green); font-weight: 800; }
+  .pros .c { color: var(--red); font-weight: 800; }
+  .pick { align-self: flex-start; }
+  .rec { font-size: 11px; font-weight: 800; color: #252135; background: var(--copper); padding: 2px 8px; border-radius: 6px; position: absolute; top: 18px; right: 18px; }
+
+  .calc { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items: center; }
+  @media (max-width: 860px) { .calc { grid-template-columns: 1fr; } }
+  .calc label { display: block; font-size: 13px; color: var(--muted); font-weight: 650; margin-bottom: 6px; }
+  .calc input[type=range] { width: 100%; accent-color: var(--copper); }
+  .calc .val { font-size: 15px; font-weight: 700; }
+  .calc .result { text-align: center; padding: 18px; border-radius: 14px; background: #0d2239; border: 1px solid var(--line); }
+  .calc .big { font-size: 40px; font-weight: 800; letter-spacing: -.03em; color: var(--copper); font-variant-numeric: tabular-nums; }
+  .calc .result small { color: var(--muted); display: block; }
+  .split { display: flex; height: 10px; border-radius: 99px; overflow: hidden; margin-top: 12px; }
+  .split i:first-child { background: var(--copper); }
+  .split i:last-child { background: var(--blue); }
+  .split-legend { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-top: 6px; }
+
+  /* database */
+  .db { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; align-items: stretch; }
+  @media (max-width: 860px) { .db { grid-template-columns: 1fr; } }
+  .db .card h3 { font-size: 17px; margin: 8px 0 6px; }
+  .db .card p { color: var(--muted); font-size: 14px; }
+  .db .cmd { margin-top: 10px; font-family: var(--mono); font-size: 12px; padding: 7px 10px; border-radius: 8px; background: #0a1b30; border: 1px solid var(--line); color: var(--ice); }
+  .contract { text-align: center; padding: 14px; border-radius: 14px; border: 1px dashed var(--line2); color: var(--muted); margin-bottom: 14px; }
+  .contract b { color: #fff; }
+  .tables { display: flex; flex-wrap: wrap; gap: 8px; }
+  .tables span { font-family: var(--mono); font-size: 12px; padding: 6px 10px; border-radius: 8px; background: #0d2239; border: 1px solid var(--line); }
+  .tables span.later { border-style: dashed; color: var(--faint); }
+
+  /* roadmap */
+  .road { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; counter-reset: phase; }
+  @media (max-width: 960px) { .road { grid-template-columns: repeat(2, 1fr); } }
+  .phase { position: relative; padding: 16px; border-radius: 14px; background: #0d2239; border: 1px solid var(--line); display: flex; flex-direction: column; gap: 8px; }
+  .phase .ph { font-size: 11px; font-weight: 800; letter-spacing: .1em; color: var(--faint); text-transform: uppercase; }
+  .phase h3 { font-size: 15px; }
+  .phase p { color: var(--muted); font-size: 13px; }
+  .phase.next { border-color: var(--copper); background: linear-gradient(160deg, #2c2a33, #0d2239); }
+  .phase.next .ph { color: var(--copper); }
+  .phase .click { margin-top: auto; font-size: 12px; color: var(--ice); border-top: 1px solid var(--line); padding-top: 8px; }
+
+  /* decisions */
+  .decision { display: grid; gap: 14px; scroll-margin-top: 120px; }
+  .decision + .decision { margin-top: 18px; }
+  .decision .dhead { display: flex; gap: 14px; align-items: flex-start; }
+  .decision .dnum { flex: none; width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center; font-weight: 800; background: var(--copper-bg); color: var(--copper); border: 1px solid #7a5238; }
+  .decision.answered .dnum { background: var(--green-bg); color: var(--green); border-color: #2f7656; }
+  .decision h3 { font-size: 19px; letter-spacing: -.01em; }
+  .decision .why { color: var(--muted); font-size: 14px; margin-top: 4px; }
+  .options { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+  .option { position: relative; display: flex; flex-direction: column; gap: 4px; padding: 14px; border-radius: 12px; background: #0d2239; border: 1px solid var(--line); cursor: pointer; transition: border-color .15s, background .15s; }
+  .option:hover { border-color: var(--line2); }
+  .option input { position: absolute; opacity: 0; pointer-events: none; }
+  .option b { font-size: 15px; }
+  .option span { color: var(--muted); font-size: 13px; }
+  .option .recommended { font-style: normal; order: -1; align-self: flex-start; margin-bottom: 2px; font-size: 10px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--copper); border: 1px solid #7a5238; padding: 1px 6px; border-radius: 5px; }
+  .option:has(input:checked) { border-color: var(--copper); background: linear-gradient(160deg, #2e2a33, #0d2239); box-shadow: 0 0 0 3px #efb38c26; }
+  .option:has(input:focus-visible) { outline: 2px solid var(--blue); outline-offset: 2px; }
+  textarea { width: 100%; min-height: 64px; resize: vertical; border-radius: 10px; border: 1px solid var(--line); background: #0a1b30; color: #f4f9ff; padding: 10px 12px; font: inherit; font-size: 14px; }
+  textarea::placeholder { color: var(--faint); }
+  .savebar { position: sticky; bottom: 16px; margin-top: 26px; display: flex; align-items: center; gap: 14px; padding: 14px 18px; border-radius: 14px; background: #13304dee; backdrop-filter: blur(8px); border: 1px solid var(--line2); box-shadow: 0 18px 50px #02101fcc; }
+  .savebar p { color: var(--muted); font-size: 14px; flex: 1; }
+  .savebar b { color: #fff; }
+  footer { color: var(--faint); font-size: 13px; padding: 60px 0 40px; }
+
+  .hero-mock { border-radius: 26px; padding: 18px; background: linear-gradient(160deg, #1a3d61, #10263f); border: 1px solid var(--line2); box-shadow: 0 30px 80px #02101fcc; max-width: 380px; justify-self: center; width: 100%; }
+  .bank { display: grid; gap: 12px; }
+  .bank .top { display: flex; align-items: center; gap: 12px; }
+  .bank .ic { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; font-size: 22px; background: #13304d; border: 2px solid var(--blue); }
+  .bank .top b { display: block; font-size: 17px; }
+  .bank .top small { color: var(--muted); font-size: 12.5px; }
+  .bank .bal { font-size: 38px; font-weight: 800; letter-spacing: -.03em; }
+  .bank .bal small { display: block; font-size: 13px; color: var(--muted); font-weight: 600; letter-spacing: 0; }
+  .bank .earn { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 14px; background: #2c2612; border: 1px solid #f2c94c66; color: #ffe49a; font-size: 14px; font-weight: 650; }
+  .bank .acts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .bank .acts span { text-align: center; padding: 11px; border-radius: 12px; font-weight: 750; font-size: 14px; background: var(--copper); color: #241d2b; }
+  .bank .acts span + span { background: #1b3552; color: #fff; border: 1px solid var(--line2); }
+  .bank .accts { display: grid; gap: 6px; }
+  .bank .accts div { display: flex; justify-content: space-between; padding: 10px 12px; border-radius: 12px; background: #0c2038; border: 1px solid var(--line); font-size: 14px; }
+  .bank .accts small { color: var(--faint); font-size: 11.5px; margin-left: 6px; }
+  .bank .found { padding: 10px 12px; border-radius: 12px; background: var(--green-bg); border: 1px solid #2f7656; color: #c9f3de; font-size: 13px; }
+  .pill-adv { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 750; color: var(--muted); }
+  .pill-adv i { width: 34px; height: 20px; border-radius: 99px; background: #1d3b5c; border: 1px solid var(--line2); position: relative; }
+  .pill-adv i::after { content: ""; position: absolute; left: 2px; top: 2px; width: 14px; height: 14px; border-radius: 50%; background: #cfe3f5; }
+  .pill-adv.on i { background: var(--copper); border-color: transparent; }
+  .pill-adv.on i::after { left: 16px; background: #241d2b; }
+  /* cost picture */
+  .cost { display: grid; grid-template-columns: 1.05fr .95fr; gap: 22px; align-items: center; }
+  @media (max-width: 900px) { .cost { grid-template-columns: 1fr; } }
+  .cost svg { width: 100%; height: auto; }
+  .cost svg text { fill: var(--ice); font-family: inherit; }
+  .answers { display: grid; gap: 10px; }
+  .answer { display: grid; grid-template-columns: 44px 1fr; gap: 12px; align-items: start; padding: 14px; border-radius: 14px; background: #0c2038; border: 1px solid var(--line); }
+  .answer .q { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; font-weight: 900; background: var(--blue-bg); color: var(--blue); font-size: 18px; }
+  .answer > div > b { display: block; font-size: 15.5px; }
+  .answer p { color: var(--muted); font-size: 14px; }
+  .calc2 { display: grid; grid-template-columns: 1.1fr .9fr; gap: 24px; align-items: center; }
+  @media (max-width: 860px) { .calc2 { grid-template-columns: 1fr; } }
+  .calc2 label.l { display: block; font-size: 13px; color: var(--muted); font-weight: 650; margin: 12px 0 6px; }
+  .calc2 input[type=range] { width: 100%; accent-color: var(--copper); }
+  .radio-row { display: flex; flex-wrap: wrap; gap: 6px; }
+  .radio-row label { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 999px; background: #0c2038; border: 1px solid var(--line2); font-weight: 700; font-size: 13px; cursor: pointer; }
+  .radio-row label:has(input:checked) { background: var(--copper); color: #241d2b; border-color: transparent; }
+  .radio-row input { display: none; }
+  .result2 { text-align: center; padding: 18px; border-radius: 16px; background: #0d2239; border: 1px solid var(--line); }
+  .result2 .big { font-size: 44px; font-weight: 800; color: var(--copper); letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+  .result2 small { display: block; color: var(--muted); }
+  .bar2 { display: flex; height: 10px; border-radius: 99px; overflow: hidden; margin-top: 12px; background: #0a1a2e; }
+  .bar2 i:first-child { background: var(--blue); }
+  .bar2 i:last-child { background: var(--copper); }
+  .setup { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 860px) { .setup { grid-template-columns: 1fr; } }
+  .setup .card h3 { font-size: 18px; margin: 6px 0 10px; }
+  .setup table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .setup td { padding: 8px 6px; border-bottom: 1px solid #1d3b5c80; vertical-align: top; }
+  .setup td:first-child { color: var(--muted); width: 42%; }
+  .setup .adv { border-color: #7a5238; }
+  /* modes */
+  .modes { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; align-items: start; }
+  @media (max-width: 900px) { .modes { grid-template-columns: 1fr; } }
+  .mode-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+  .mode-head h3 { font-size: 18px; }
+  .exp-list { display: grid; gap: 6px; font-size: 13px; }
+  .exp-list div { display: flex; justify-content: space-between; gap: 10px; padding: 8px 10px; border-radius: 9px; background: #0c2038; border: 1px solid var(--line); }
+  .exp-list code { font-size: 11.5px; color: var(--muted); }
+  .words { width: 100%; border-collapse: separate; border-spacing: 0 6px; font-size: 14px; }
+  .words td { padding: 10px 12px; background: #0c2038; }
+  .words td:first-child { border-radius: 10px 0 0 10px; font-weight: 700; }
+  .words td:last-child { border-radius: 0 10px 10px 0; color: var(--muted); }
+  .words td.arrow { width: 30px; color: var(--faint); text-align: center; padding: 0; }
+  .words th { text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: .1em; color: var(--faint); padding: 0 12px; }
+  /* certain */
+  .ladder { display: grid; gap: 10px; }
+  .rung { display: grid; grid-template-columns: 64px 1fr auto; gap: 14px; align-items: center; padding: 14px 16px; border-radius: 16px; background: #0c2038; border: 1px solid var(--line); }
+  .rung .c { width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; font-size: 26px; border: 3px solid; }
+  .rung.proven { border-color: #2f7656; } .rung.proven .c { background: var(--green-bg); border-color: var(--green); }
+  .rung.shared .c { background: var(--blue-bg); border-color: var(--blue); }
+  .rung.pasted .c { background: #2a2019; border-color: var(--copper); border-style: dashed; }
+  .rung.never { border-color: #7d3a4a; background: #2a1a24; } .rung.never .c { background: #3d1e27; border-color: var(--red); }
+  .rung b { font-size: 16px; display: block; }
+  .rung p { color: var(--muted); font-size: 14px; }
+  .rung .verdict { font-size: 12px; font-weight: 800; padding: 4px 10px; border-radius: 999px; white-space: nowrap; }
+  .verdict.yes { background: var(--green-bg); color: var(--green); }
+  .verdict.watch { background: var(--blue-bg); color: var(--blue); }
+  .verdict.no { background: #3d1e27; color: var(--red); }
+  .built { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  @media (max-width: 900px) { .built { grid-template-columns: 1fr; } }
+  .road6 { grid-template-columns: repeat(6, 1fr); }
+  @media (max-width: 960px) { .road6 { grid-template-columns: repeat(2, 1fr); } }
+  .built div { padding: 14px; border-radius: 14px; background: #0c2038; border: 1px solid #2f7656; }
+  .built b { display: block; margin-bottom: 4px; }
+  .built p { color: var(--muted); font-size: 13.5px; }
+  .built .done { font-size: 11px; font-weight: 800; color: var(--green); letter-spacing: .08em; text-transform: uppercase; }
+</style>
+</head>
+<body>
+<div class="bar">
+  <div class="wrap">
+    <div class="bar-row">
+      <a class="back" href="/drafts">← Drafts</a>
+      <span class="bar-title">Wallets for everyone</span>
+      <span class="chip copper" id="status-chip">Needs your decisions</span>
+      <span class="spacer"></span>
+      <span class="progress"><span class="dots" id="dots"></span><span id="progress-text">0 decided</span></span>
+      <span class="saved" id="saved"></span>
+      <button class="btn primary" id="save" type="button" disabled>Save answers</button>
+    </div>
+    <nav class="tabs" id="tabs">
+      <a href="#overview">Overview</a>
+      <a href="#depth">How far to look</a>
+      <a href="#setup">The setup</a>
+      <a href="#modes">Simple &amp; advanced</a>
+      <a href="#certain">Only what is certain</a>
+      <a href="#pending">Still to build</a>
+      <a href="#decisions">Decisions</a>
+    </nav>
+  </div>
+</div>
+
+<main class="wrap">
+
+  <!-- OVERVIEW -->
+  <section id="overview" class="hero">
+    <div>
+      <div class="eyebrow">Draft · 20 Nov 2026 · follows “Wallets, keys &amp; tracking”</div>
+      <h1>Simple like a bank. <em>Deep</em> when you want it.</h1>
+      <p class="lede">Someone who only knows their bank should see a balance, what it earns, and where to receive — nothing else. Someone who knows Cardano should find every path, number and key one switch away.</p>
+      <ul class="points">
+        <li><span class="n">1</span><div><b>How far to look — answered</b><span>It is per account, not per wallet, and far fewer than 300 lookups.</span></div></li>
+        <li><span class="n">2</span><div><b>One simple setup, one advanced</b><span>Automatic for everyone; numbers up to 100 for experts.</span></div></li>
+        <li><span class="n">3</span><div><b>Only what is certain — built</b><span>Signed accounts are yours; everything else is watched, never counted, never grouped by hand.</span></div></li>
+        <li><span class="n">4</span><div><b>Staking explained — built</b><span>A new section on the help page: how it works, why, and where rewards come from.</span></div></li>
+      </ul>
+    </div>
+    <div class="hero-mock">
+      <div class="bank">
+        <div class="top"><span class="ic">📱</span><div><b>Everyday</b><small>Eternl · 2 accounts, both proven yours</small></div><span class="spacer"></span><span class="pill-adv"><i></i>Advanced</span></div>
+        <div class="bal">1,380.00 ₳<small>your balance</small></div>
+        <div class="earn">🌱 Earning about 2.6% a year · next reward in 3 days</div>
+        <div class="acts"><span>Receive</span><span>Activity</span></div>
+        <div class="accts"><div><span>Main account<small>Account 0</small></span><b>1,204.00 ₳</b></div><div><span>Savings<small>Account 1</small></span><b>176.00 ₳</b></div></div>
+        <div class="found">✓ We found 500 ₳ further down your wallet. It is yours, and counted.</div>
+      </div>
+      <p class="example">Simple mode — made-up values</p>
+    </div>
+  </section>
+
+  <!-- DEPTH -->
+  <section id="depth">
+    <div class="eyebrow">How far to look</div>
+    <h2 class="title">Not 300, and not per wallet: it is per account, and only enterprise addresses cost.</h2>
+    <p class="intro">Your question: receive, change, enterprise, stake — is that 300 addresses to check? No. Most of an account is found in two lookups, whatever the numbers.</p>
+    <div class="card mt cost">
+      <svg viewBox="0 0 560 360" role="img" aria-label="One account: the stake address is one lookup; every base address, receive and change, at any index, is one lookup; enterprise receive and enterprise change cost one lookup per address">
+        <defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#7593b1"/></marker></defs>
+        <g stroke-width="2.4" fill="none">
+          <path d="M170 180 C240 180 250 70 330 70" stroke="#efb38c" marker-end="url(#ah)"/>
+          <path d="M170 180 C240 180 250 150 330 150" stroke="#6fd3a2" marker-end="url(#ah)"/>
+          <path d="M170 180 C240 180 250 230 330 230" stroke="#6fd3a2" stroke-dasharray="6 5" marker-end="url(#ah)"/>
+          <path d="M170 180 C240 180 250 310 330 310" stroke="#6fd3a2" stroke-dasharray="6 5" marker-end="url(#ah)"/>
+        </g>
+        <circle cx="110" cy="180" r="58" fill="#15395a" stroke="#72bbec" stroke-width="3"/>
+        <text x="110" y="176" text-anchor="middle" font-size="15" font-weight="800">One</text>
+        <text x="110" y="196" text-anchor="middle" font-size="15" font-weight="800">account</text>
+        <circle cx="360" cy="70" r="26" fill="#3b2a20" stroke="#efb38c" stroke-width="2.5"/><text x="360" y="76" text-anchor="middle" font-size="15">🌱</text>
+        <circle cx="360" cy="150" r="26" fill="#17392c" stroke="#6fd3a2" stroke-width="2.5"/><text x="360" y="156" text-anchor="middle" font-size="14">⇄</text>
+        <circle cx="360" cy="230" r="26" fill="#10261f" stroke="#6fd3a2" stroke-width="2.5" stroke-dasharray="5 4"/><text x="360" y="236" text-anchor="middle" font-size="13">v</text>
+        <circle cx="360" cy="310" r="26" fill="#10261f" stroke="#6fd3a2" stroke-width="2.5" stroke-dasharray="5 4"/><text x="360" y="316" text-anchor="middle" font-size="13">v↩</text>
+        <text x="398" y="64" font-size="14" font-weight="750">Stake address</text><text x="398" y="82" font-size="12.5" fill="#efb38c">1 lookup · pool, rewards</text>
+        <text x="398" y="144" font-size="14" font-weight="750">Receive + change</text><text x="398" y="162" font-size="12.5" fill="#6fd3a2">1 lookup · all, any index</text>
+        <text x="398" y="224" font-size="14" font-weight="750">Enterprise receive</text><text x="398" y="242" font-size="12.5" fill="#e6d27a">1 lookup per address</text>
+        <text x="398" y="304" font-size="14" font-weight="750">Enterprise change</text><text x="398" y="322" font-size="12.5" fill="#e6d27a">1 lookup per address</text>
+      </svg>
+      <div class="answers">
+        <div class="answer"><span class="q">?</span><div><b>“Is it 300 addresses?”</b><p>At 100 everywhere, an account is <b>2 + 200</b> lookups: receive and change cost nothing extra — the stake key finds all of them at once, at any index.</p></div></div>
+        <div class="answer"><span class="q">?</span><div><b>“Per wallet?”</b><p>Per <b>account</b>. A wallet with 3 accounts is three times that.</p></div></div>
+        <div class="answer"><span class="q">?</span><div><b>“Can change be the input for the rest?”</b><p>Yes, in a way: change addresses carry your stake part, so the same stake-key lookup finds them. Only enterprise change, which has no stake part, needs its own look — and few wallets ever use it.</p></div></div>
+      </div>
+    </div>
+
+    <div class="card mt calc2">
+      <div>
+        <b>Try it: lookups on one refresh</b>
+        <label class="l" for="c-acct">Accounts on the profile</label>
+        <input id="c-acct" type="range" min="1" max="12" value="3"><div id="c-acct-val" style="font-weight:700"></div>
+        <label class="l">How far enterprise addresses are looked at</label>
+        <div class="radio-row">
+          <label><input type="radio" name="c-depth" value="20" checked>20 · automatic</label>
+          <label><input type="radio" name="c-depth" value="50">50</label>
+          <label><input type="radio" name="c-depth" value="100">100 · most</label>
+        </div>
+        <label class="l"><input type="checkbox" id="c-entchange" checked> Look at enterprise change too</label>
+        <p class="intro" style="font-size:13px;margin-top:8px" id="c-per"></p>
+      </div>
+      <div class="result2">
+        <div class="big" id="c-lookups"></div><small>lookups</small>
+        <div class="bar2" id="c-split"></div>
+        <div class="split-legend"><span>stake key: 2 per account</span><span>enterprise: one each</span></div>
+        <p style="margin-top:12px"><b id="c-secs"></b> <span class="intro" style="font-size:14px">seconds the first time on a free Blockfrost plan (10 a second). After that cardafin keeps the answers and re-checks only what can change.</span></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- SETUP -->
+  <section id="setup">
+    <div class="eyebrow">The setup</div>
+    <h2 class="title">Automatic for everyone. Numbers up to 100 for experts.</h2>
+    <p class="intro">My recommendation. Simple mode never shows a number: it looks the way every wallet does. Advanced mode shows each number and lets you raise it.</p>
+    <div class="setup mt">
+      <div class="card">
+        <span class="chip green">Simple · everyone</span>
+        <h3>Automatic</h3>
+        <table>
+          <tr><td>Receive &amp; change</td><td>Everything the stake key finds, at any index. Nothing to set.</td></tr>
+          <tr><td>Enterprise receive</td><td>The 20-address rule: look at 20, keep going while used ones turn up.</td></tr>
+          <tr><td>Enterprise change</td><td>The same rule.</td></tr>
+          <tr><td>Accounts</td><td>What the wallet shares; the next unused one offered.</td></tr>
+          <tr><td>Found further down</td><td>“We found 500 ₳ further down your wallet — it is yours, and counted.”</td></tr>
+        </table>
+      </div>
+      <div class="card adv">
+        <span class="chip copper">Advanced · one switch</span>
+        <h3>Your numbers</h3>
+        <table>
+          <tr><td>Per chain, per account</td><td>20 · 50 · 100, or your own, <b>up to 100</b> (built).</td></tr>
+          <tr><td>What the number means</td><td>Base chains: how many are listed. Enterprise: how far to look, then the 20-address rule.</td></tr>
+          <tr><td>Furthest used</td><td>Shown per chain, with “raise it” when something is past your number (built).</td></tr>
+          <tr><td>Everything tracked</td><td>The full list, filters, CSV and JSON (built).</td></tr>
+          <tr><td>Key details</td><td>acct_xvk, fingerprint, paths (built).</td></tr>
+        </table>
+      </div>
+    </div>
+    <a class="decide-link" href="#d-depth-default">Answer decisions 1–3 ↓</a>
+  </section>
+
+  <!-- MODES -->
+  <section id="modes">
+    <div class="eyebrow">Simple &amp; advanced</div>
+    <h2 class="title">The same wallet, seen two ways.</h2>
+    <p class="intro">Nothing is taken away in Simple mode — it is still counted, still found, still safe. It is only not shown until someone asks.</p>
+    <div class="modes mt">
+      <div class="card">
+        <div class="mode-head"><h3>Simple</h3><span class="pill-adv"><i></i>Advanced</span></div>
+        <div class="bank">
+          <div class="bal">1,380.00 ₳<small>Everyday · Eternl</small></div>
+          <div class="earn">🌱 Earning about 2.6% a year with Starlight</div>
+          <div class="acts"><span>Receive</span><span>Activity</span></div>
+          <div class="accts"><div><span>Main account<small>Account 0</small></span><b>1,204.00 ₳</b></div><div><span>Savings<small>Account 1</small></span><b>176.00 ₳</b></div></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="mode-head"><h3>Advanced</h3><span class="pill-adv on"><i></i>Advanced</span></div>
+        <div class="exp-list">
+          <div><span>Receive · tracking 20 of up to 100</span><code>m/1852'/1815'/0'/0/i</code></div>
+          <div><span>Change · furthest used #75</span><code>m/1852'/1815'/0'/1/i</code></div>
+          <div><span>Enterprise · looked at #0–#40</span><code>m/…/0/i · no stake part</code></div>
+          <div><span>Enterprise change · looked at #0–#19</span><code>m/…/1/i</code></div>
+          <div><span>Account key</span><code>acct_xvk1em3l…7zz8wy</code></div>
+          <div><span>Fingerprint</span><code>37f5·9218·90fe</code></div>
+          <div><span>Everything tracked · 241</span><code>Export CSV · JSON</code></div>
+        </div>
+      </div>
+    </div>
+    <div class="card mt">
+      <b>Words: what a bank customer already knows</b>
+      <table class="words" style="margin-top:10px">
+        <tr><th>Simple mode says</th><th></th><th>Cardano word, in small print</th></tr>
+        <tr><td>Bank app</td><td class="arrow">→</td><td>Wallet (Eternl, Lace, a hardware wallet)</td></tr>
+        <tr><td>Main account, Savings …</td><td class="arrow">→</td><td>Account 0, Account 1 … (names you can change)</td></tr>
+        <tr><td>Your address to receive</td><td class="arrow">→</td><td>A base address; a fresh one each time, all into the same account</td></tr>
+        <tr><td>Balance</td><td class="arrow">→</td><td>The sum of your coins (UTxOs) on every address</td></tr>
+        <tr><td>Earning about 2.6% a year</td><td class="arrow">→</td><td>Staking rewards — not interest (see Help · Staking)</td></tr>
+        <tr><td>Statement</td><td class="arrow">→</td><td>Everything tracked, exported as CSV</td></tr>
+      </table>
+    </div>
+    <a class="decide-link" href="#d-modes">Answer decisions 4–5 ↓</a>
+  </section>
+
+  <!-- CERTAIN -->
+  <section id="certain">
+    <div class="eyebrow">Only what is certain</div>
+    <h2 class="title">If cardafin cannot prove it, it does not claim it.</h2>
+    <p class="intro">You were right: letting anyone — a heuristic or a person by mistake — put two unrelated accounts together is a risk we would be blamed for. So it is gone. What is left is only what can be proven, or what cardafin saw happen.</p>
+    <div class="ladder mt">
+      <div class="rung proven"><span class="c">✍️</span><div><b>Signed by its stake key</b><p>The account signed a message: it is yours. It counts in your portfolio and can sign you in.</p></div><span class="verdict yes">✓ proven yours</span></div>
+      <div class="rung shared"><span class="c">🤝</span><div><b>Shared by a wallet, in one connection</b><p>A fact cardafin saw: this wallet handed these keys over together. Shown together under that wallet — but each is only watched until it signs.</p></div><span class="verdict watch">👁 watching</span></div>
+      <div class="rung pasted"><span class="c">📋</span><div><b>A pasted account key</b><p>Everything visible, nothing proven. Always on its own, never put with other accounts.</p></div><span class="verdict watch">👁 watching</span></div>
+      <div class="rung never"><span class="c">🚫</span><div><b>“These two share a recovery phrase”</b><p>Nobody can prove it from the outside. cardafin never says it, never guesses it, and no one can group accounts by hand.</p></div><span class="verdict no">never claimed</span></div>
+    </div>
+    <div class="built mt">
+      <div><span class="done">Built</span><b>Proven or watching</b><p>Every account is marked ✓ proven yours or 👁 watching. Your portfolio counts proven accounts only, and says what is watched beside it.</p></div>
+      <div><span class="done">Built</span><b>No hand grouping</b><p>“Move to another wallet” is gone. A wallet is what one connection shared; a pasted key stands alone.</p></div>
+      <div><span class="done">Built</span><b>Prove it's yours</b><p>On a watched account: switch your wallet to it, one signature. It is counted from then on, and can sign you in.</p></div>
+    </div>
+    <a class="decide-link" href="#d-prove-many">Answer decisions 6–7 ↓</a>
+  </section>
+
+  <!-- PENDING -->
+  <section id="pending">
+    <div class="eyebrow">Still to build in wallets</div>
+    <h2 class="title">What is left, in order.</h2>
+    <div class="road mt road6">
+      <div class="phase next"><span class="ph">Next</span><h3>Simple mode</h3><p>Bank-like wallet and profile; the Advanced switch; bank words.</p><span class="click">Decisions 4–5</span></div>
+      <div class="phase next"><span class="ph">Next</span><h3>Automatic looking</h3><p>The setup above as the default; numbers only in Advanced.</p><span class="click">Decisions 1–3</span></div>
+      <div class="phase"><span class="ph">Then</span><h3>Receive</h3><p>One fresh address to share, with a QR code; the next unused, never a used one.</p><span class="click">Simple mode's main button</span></div>
+      <div class="phase"><span class="ph">Then</span><h3>Real network</h3><p>Blockfrost or Koios behind the same ports; lookups cached, re-checked only when needed.</p><span class="click">Today: test network only</span></div>
+      <div class="phase"><span class="ph">Then</span><h3>Activity</h3><p>What came in and went out, in plain words, per account.</p><span class="click">Needs the real network</span></div>
+      <div class="phase"><span class="ph">Later</span><h3>The cardafin app</h3><p>Keys behind Face ID: share and prove every account in one tap.</p><span class="click">Decision 6</span></div>
+    </div>
+  </section>
+
+  <!-- DECISIONS -->
+  <section id="decisions">
+    <div class="eyebrow">Decisions</div>
+    <h2 class="title">Your answers before building.</h2>
+    <p class="intro">Pick one option for each (the recommended one is marked) and add a note if you like. <b>Save answers</b> writes them into the project.</p>
+    <div id="decision-list" class="mt"></div>
+    <div class="savebar">
+      <p id="savebar-text">Nothing saved yet.</p>
+      <button class="btn primary" id="save2" type="button" disabled>Save answers</button>
+    </div>
+  </section>
+
+  <footer>Draft artifact · <code>web/drafts/wallets-next.html</code> · answers saved to <code>docs/drafts/wallets-next.answers.json</code></footer>
+</main>
+
+<script type="module">
+const DRAFT = 'wallets-next';
+
+const DECISIONS = [
+  {
+    id: 'depth-default', title: 'How far should cardafin look, by default?',
+    why: 'Base addresses (receive and change) are found whole by the stake key, whatever the number. The number only decides how far enterprise addresses are looked up, one by one.',
+    options: [
+      { id: 'automatic', title: 'Automatic: the 20-address rule', text: 'Look at 20; keep going while used ones turn up — exactly what every wallet does. Nobody has to choose.', recommended: true },
+      { id: 'fixed-20', title: 'Exactly 20', text: 'Never further unless the person raises it. Cheapest; can miss funds a wallet would find.' },
+      { id: 'fixed-50', title: 'Exactly 50', text: 'Safer for people who scatter funds; 2.5× the lookups for everyone.' },
+    ],
+  },
+  {
+    id: 'depth-max', title: 'The most an advanced user can set',
+    why: 'Per chain, per account. At 100, an account costs 2 + 200 lookups on a refresh; cached after.',
+    options: [
+      { id: 'max-100', title: 'Up to 100', text: 'Your number. ≈20 s for a fresh account on a free Blockfrost plan (both enterprise chains at 100).', recommended: true },
+      { id: 'max-50', title: 'Up to 50', text: 'Quicker; Frank-style deep funds at 99 stay “further down” instead of in the list.' },
+      { id: 'max-200', title: 'Up to 200', text: 'For the rare person who needs it; ≈40 s per account.' },
+    ],
+  },
+  {
+    id: 'enterprise-change', title: 'Enterprise change addresses (m/…/1/i, no stake part)',
+    why: 'Few wallets ever use them. Looking costs one lookup each; not looking could hide funds if a wallet did.',
+    options: [
+      { id: 'same-rule', title: 'Same as enterprise receive', text: 'The 20-address rule: 20 lookups per account, more only if used ones turn up.', recommended: true },
+      { id: 'off', title: 'Off, unless switched on', text: 'Zero cost for everyone; an advanced option to turn on.' },
+    ],
+  },
+  {
+    id: 'modes', title: 'Simple and advanced: where is the switch?',
+    why: 'A bank customer should never meet a derivation path. An expert should never have to hunt for one.',
+    options: [
+      { id: 'profile-switch', title: 'Simple by default; one “Advanced” switch in your profile', text: 'Remembered per profile. Advanced adds paths, tracking numbers, key details and exports everywhere at once.', recommended: true },
+      { id: 'per-card', title: 'Simple by default; “Details” on each card', text: 'No global mode; every card can open its expert side.' },
+      { id: 'ask', title: 'Ask at sign-up', text: '“New to crypto” or “I know my way around” — changeable later.' },
+    ],
+  },
+  {
+    id: 'words', title: 'Which words in Simple mode?',
+    why: 'People know banks. Cardano words are precise but foreign.',
+    options: [
+      { id: 'bank-words', title: 'Bank words first, the Cardano word in small print', text: '“Main account · Account 0”, “Your address to receive · a new one each time”.', recommended: true },
+      { id: 'cardano-words', title: 'Cardano words, each with a help link', text: 'One vocabulary everywhere; the help page explains.' },
+    ],
+  },
+  {
+    id: 'prove-many', title: 'Proving many accounts are yours',
+    why: 'Only a signature proves an account is yours. A wallet signs for one account at a time.',
+    options: [
+      { id: 'later', title: 'One at a time, when you want (as built)', text: 'Shared accounts are watched until you prove them: switch account in the wallet, one signature each.', recommended: true },
+      { id: 'at-connect', title: 'Offer it at connect', text: '“Prove all 4 now?” — one window per account, skippable.' },
+      { id: 'app', title: 'Leave it to the cardafin app', text: 'Our app holds the keys: it can prove every account in one tap, once it exists.' },
+    ],
+  },
+  {
+    id: 'watch-display', title: 'Where do watched accounts show?',
+    why: 'They are not proven yours, so they are never counted in your portfolio. The question is only where they sit.',
+    options: [
+      { id: 'beside', title: 'Beside proven ones, marked 👁 (as built)', text: 'Under the wallet that shared them; the portfolio counts proven only, and says what is watched.', recommended: true },
+      { id: 'separate', title: 'In their own “Watching” section', text: 'Proven wallets on top; everything watched below, apart.' },
+    ],
+  },
+];
+
+const state = { answers: {}, saved: JSON.stringify({}), savedAt: undefined, file: undefined };
+const $ = (s) => document.querySelector(s);
+
+function render() {
+  const list = $('#decision-list');
+  list.replaceChildren();
+  DECISIONS.forEach((d, i) => {
+    const card = document.createElement('div');
+    card.className = 'card decision';
+    card.id = `d-${d.id}`;
+    card.innerHTML = `
+      <div class="dhead"><span class="dnum">${i + 1}</span><div><h3></h3><p class="why"></p></div></div>
+      <div class="options"></div>
+      <textarea placeholder="Anything to add? (optional)"></textarea>`;
+    card.querySelector('h3').textContent = d.title;
+    card.querySelector('.why').textContent = d.why;
+    const options = card.querySelector('.options');
+    for (const o of d.options) {
+      const label = document.createElement('label');
+      label.className = 'option';
+      label.innerHTML = `<input type="radio" name="${d.id}" value="${o.id}"><b></b><span></span>${o.recommended ? '<em class="recommended">Recommended</em>' : ''}`;
+      label.querySelector('b').textContent = o.title;
+      label.querySelector('span').textContent = o.text;
+      const input = label.querySelector('input');
+      input.checked = state.answers[d.id]?.choice === o.id;
+      input.addEventListener('change', () => choose(d.id, o.id));
+      options.append(label);
+    }
+    const note = card.querySelector('textarea');
+    note.value = state.answers[d.id]?.note ?? '';
+    note.addEventListener('input', () => {
+      state.answers[d.id] = { ...state.answers[d.id], note: note.value };
+      update();
+    });
+    list.append(card);
+  });
+  update();
+}
+
+function choose(id, choice) {
+  state.answers[id] = { ...state.answers[id], choice };
+  const radio = document.querySelector(`input[name="${id}"][value="${choice}"]`);
+  if (radio) radio.checked = true;
+  update();
+}
+
+function answeredCount() {
+  return DECISIONS.filter((d) => state.answers[d.id]?.choice).length;
+}
+
+function update() {
+  const n = answeredCount();
+  $('#dots').replaceChildren(...DECISIONS.map((d) => {
+    const dot = document.createElement('i');
+    dot.className = state.answers[d.id]?.choice ? 'on' : '';
+    dot.title = d.title;
+    return dot;
+  }));
+  $('#progress-text').textContent = `${n} of ${DECISIONS.length} decided`;
+  for (const d of DECISIONS) $(`#d-${d.id}`)?.classList.toggle('answered', Boolean(state.answers[d.id]?.choice));
+  const chip = $('#status-chip');
+  chip.textContent = n === DECISIONS.length ? 'All decided' : 'Needs your decisions';
+  chip.className = `chip ${n === DECISIONS.length ? 'green' : 'copper'}`;
+  const dirty = JSON.stringify(state.answers) !== state.saved;
+  $('#save').disabled = !dirty;
+  $('#save2').disabled = !dirty;
+  $('#saved').textContent = dirty ? 'Unsaved changes' : state.savedAt ? `Saved ${new Date(state.savedAt).toLocaleTimeString()}` : '';
+  $('#savebar-text').innerHTML = dirty
+    ? '<b>Unsaved changes.</b> Save to write them into the project.'
+    : state.savedAt
+      ? `<b>Saved</b> at ${new Date(state.savedAt).toLocaleTimeString()} to <code>${state.file ?? `docs/drafts/${DRAFT}.answers.json`}</code>.`
+      : 'Nothing saved yet.';
+  try { localStorage.setItem(`draft:${DRAFT}`, JSON.stringify(state.answers)); } catch {}
+}
+
+async function save() {
+  for (const b of [$('#save'), $('#save2')]) { b.disabled = true; b.textContent = 'Saving…'; }
+  try {
+    const res = await fetch(`/drafts/api/answers/${DRAFT}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ answers: state.answers }),
+    });
+    const body = await res.json();
+    if (!res.ok) throw new Error(body.error?.message ?? res.status);
+    state.saved = JSON.stringify(state.answers);
+    state.savedAt = body.savedAt;
+    state.file = body.file;
+  } catch (error) {
+    $('#saved').textContent = `Not saved: ${error.message}`;
+  } finally {
+    for (const b of [$('#save'), $('#save2')]) b.textContent = 'Save answers';
+    update();
+  }
+}
+
+$('#save').addEventListener('click', save);
+$('#save2').addEventListener('click', save);
+document.addEventListener('keydown', (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key === 's') { e.preventDefault(); if (!$('#save').disabled) save(); }
+});
+
+
+
+
+
+// lookups per refresh, as the person sets it
+function calc() {
+  const accounts = Number(document.querySelector('#c-acct').value);
+  const depth = Number(document.querySelector('input[name="c-depth"]:checked').value);
+  const entChange = document.querySelector('#c-entchange').checked;
+  document.querySelector('#c-acct-val').textContent = `${accounts} account${accounts === 1 ? '' : 's'}`;
+  const perAccount = 2 + depth + (entChange ? depth : 0);
+  const lookups = perAccount * accounts;
+  document.querySelector('#c-lookups').textContent = lookups.toLocaleString();
+  document.querySelector('#c-secs').textContent = Math.max(1, Math.ceil(lookups / 10));
+  document.querySelector('#c-split').replaceChildren(
+    Object.assign(document.createElement('i'), { style: `flex:${2 * accounts}` }),
+    Object.assign(document.createElement('i'), { style: `flex:${(perAccount - 2) * accounts || 0.0001}` }));
+  document.querySelector('#c-per').textContent = `${perAccount} per account: 1 for the stake address, 1 for every base address at once, ${perAccount - 2} for enterprise addresses, one each`;
+}
+for (const el of document.querySelectorAll('#c-acct, input[name="c-depth"], #c-entchange')) el.addEventListener('input', calc);
+calc();
+
+// section tabs follow the scroll
+const tabs = [...document.querySelectorAll('#tabs a')];
+const observer = new IntersectionObserver((entries) => {
+  for (const entry of entries) {
+    if (entry.isIntersecting) {
+      for (const t of tabs) t.classList.toggle('active', t.getAttribute('href') === `#${entry.target.id}`);
+    }
+  }
+}, { rootMargin: '-40% 0px -55% 0px' });
+for (const s of document.querySelectorAll('main section')) observer.observe(s);
+
+// saved answers first; unsaved edits from this browser on top
+try {
+  const res = await fetch(`/drafts/api/answers/${DRAFT}`);
+  if (res.ok) {
+    const body = await res.json();
+    state.answers = body.answers ?? {};
+    state.saved = JSON.stringify(state.answers);
+    state.savedAt = body.savedAt;
+  }
+} catch {}
+try {
+  const local = JSON.parse(localStorage.getItem(`draft:${DRAFT}`) ?? 'null');
+  if (local && typeof local === 'object') state.answers = local;
+} catch {}
+render();
+</script>
+</body>
+</html>

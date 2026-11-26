@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1456f0">
+<title>Your profile · cardafin</title>
+<link rel="icon" href="/mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/site.css">
+<style>
+  .settings { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 24px 48px; padding: 40px 0 80px; max-width: 1040px; }
+  .side { flex: 1 1 180px; display: flex; flex-direction: column; gap: 2px; font-size: 15px; font-weight: 500; position: sticky; top: 88px; }
+  .side a { min-height: 44px; display: flex; align-items: center; padding: 0 12px; border-radius: 8px; color: var(--muted); }
+  .side a:hover { background: var(--blue-bg); color: var(--text); }
+  .side a[aria-current="true"] { background: var(--blue-bg); color: var(--blue); font-weight: 600; }
+  @media (max-width: 760px) {
+    .settings { padding-top: 20px; }
+    .side { position: static; flex-direction: row; flex-wrap: wrap; gap: 4px; flex-basis: 100%; }
+    .side a { white-space: nowrap; }
+  }
+  .content { flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 24px; }
+  .content > section { scroll-margin-top: 88px; }
+  .card.flush { padding: 0; }
+  .card.flush .card-head { padding: 20px 24px 16px; }
+  #sessions .card-head { align-items: center; padding-block: 12px; }
+  .who { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 20px; padding: 24px; }
+  .who .grow { flex: 1 1 200px; min-width: 0; }
+  .who h1 { font-size: 24px; font-weight: 700; letter-spacing: -.02em; overflow-wrap: anywhere; }
+  .who .muted { overflow-wrap: anywhere; }
+  .display-form { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 24px 20px; }
+  .display-form .input { flex: 1 1 220px; }
+  .line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; padding: 8px 24px; border-top: 1px solid var(--line); min-height: 60px; }
+  .line .k { flex: 0 0 140px; font-size: 14px; color: var(--muted); }
+  .line .v { flex: 1 1 160px; min-width: 0; font-weight: 500; overflow-wrap: anywhere; }
+  .link-btn { min-height: 44px; padding: 0; border: 0; background: none; font-size: 14px; font-weight: 600; color: var(--blue); display: inline-flex; align-items: center; }
+  .link-btn:hover { color: var(--blue-hover); text-decoration: underline; }
+  .mrow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 12px 24px; border-top: 1px solid var(--line); }
+  .mrow .ic { width: 36px; height: 36px; flex: none; border-radius: 8px; background: var(--tint); color: var(--blue); display: grid; place-items: center; font-size: 15px; font-weight: 700; }
+  .mrow .ic svg { width: 20px; height: 20px; fill: none; stroke: var(--blue); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .mrow .grow { flex: 1 1 200px; min-width: 0; }
+  .mrow .grow b { display: block; font-weight: 600; }
+  .mrow .grow small { display: block; font-size: 14px; color: var(--muted); overflow-wrap: anywhere; }
+  .mrow .acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .mrow .acts .btn { min-width: 112px; font-size: 14px; }
+  .mrow .why { flex-basis: 100%; font-size: 13px; color: var(--muted); padding-left: 52px; margin-top: -4px; }
+  .mrow.plain .why { padding-left: 0; }
+  .sublabel { padding: 10px 24px; border-top: 1px solid var(--line); background: var(--page); font-size: 12px; font-weight: 600; color: var(--muted); }
+  .foot { padding: 4px 24px 8px; border-top: 1px solid var(--line); }
+  .account-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+  .account-row .grow { flex: 1 1 240px; min-width: 0; }
+  .account-row p { color: var(--muted); font-size: 14px; margin-top: 2px; }
+  .mono-box { font-family: var(--mono); font-size: 15px; letter-spacing: .06em; padding: 10px 12px; border-radius: 8px; background: var(--page); border: 1px solid var(--line); overflow-wrap: anywhere; user-select: all; }
+  .codes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 16px; font-family: var(--mono); font-size: 15px; padding: 12px 16px; border-radius: 8px; background: var(--page); border: 1px solid var(--line); }
+  dialog.modal p.muted { font-size: 14px; }
+  dialog.modal .steps { display: grid; gap: 12px; }
+  .skeleton { height: 60px; margin: 0 24px 12px; border-radius: 8px; background: var(--page); }
+</style>
+</head>
+<body>
+<header class="nav">
+  <div class="wrap nav-row">
+    <a class="brand" href="/"><img src="/mark.svg" alt="">cardafin</a>
+    <nav class="nav-links" aria-label="Main"><a href="/profile">Profile</a><a href="/wallets">Wallets</a><a href="/explorer">Explorer</a><a href="/help">Help</a></nav>
+    <div class="nav-actions" data-nav-actions>
+      <a class="btn btn-quiet" href="/signin" data-signed-out>Sign in</a>
+      <a class="btn btn-primary" href="/signin" data-signed-out>Create profile</a>
+      <a class="me-chip" href="/profile" data-signed-in hidden><span class="avatar sm" data-me-initial>·</span><span data-me-name>Your profile</span></a>
+    </div>
+  </div>
+</header>
+
+<main class="wrap settings" id="main" hidden>
+  <nav class="side" aria-label="Settings" id="side">
+    <a href="#profile" aria-current="true">Profile</a>
+    <a href="#sign-in">Sign-in methods</a>
+    <a href="#sessions">Sessions</a>
+    <a href="#account">Account</a>
+  </nav>
+
+  <div class="content">
+    <div class="notice good" id="welcome" hidden><span class="dot">✓</span><div id="welcome-text"></div></div>
+    <div class="notice warn" id="problem" role="alert" hidden><span class="dot">!</span><div id="problem-text"></div></div>
+
+    <!-- profile -->
+    <section class="card flush" id="profile">
+      <div class="who">
+        <span class="avatar lg" id="avatar">·</span>
+        <div class="grow">
+          <h1 id="username">@…</h1>
+          <div class="muted" id="handle"></div>
+        </div>
+        <button class="btn btn-ghost" type="button" id="edit-display">Edit name</button>
+      </div>
+      <form class="display-form" id="display-form" hidden>
+        <input class="input" id="display-input" maxlength="50" placeholder="Your name, as you'd like it shown" aria-label="Display name">
+        <button class="btn btn-primary" type="submit">Save</button>
+        <button class="btn btn-ghost" type="button" id="cancel-display">Cancel</button>
+      </form>
+      <div class="line">
+        <span class="k">Username</span>
+        <span class="v" id="username-value"></span>
+        <button class="link-btn" type="button" id="change-username">Change</button>
+      </div>
+      <div class="line">
+        <span class="k">Public page</span>
+        <span class="v" id="public-path"></span>
+        <a class="link-btn" id="public-link" href="/profile">View</a>
+      </div>
+    </section>
+
+    <!-- sign-in methods -->
+    <section class="card flush" id="sign-in">
+      <div class="card-head"><div><h2>Sign-in methods</h2><p>Every way into this profile. Keep at least one.</p></div></div>
+      <div id="methods"><div class="skeleton"></div><div class="skeleton"></div></div>
+      <div class="sublabel">Wallets</div>
+      <div id="wallet-methods"></div>
+      <div class="foot"><button class="link-btn" type="button" id="attach-wallet">+ Attach a wallet</button></div>
+    </section>
+
+    <!-- sessions -->
+    <section class="card flush" id="sessions">
+      <div class="card-head">
+        <h2>Sessions</h2>
+        <button class="link-btn" type="button" id="signout-others">Sign out everywhere else</button>
+      </div>
+      <div id="session-rows"></div>
+    </section>
+
+    <!-- account -->
+    <section class="card" id="account">
+      <div class="account-row">
+        <div class="grow"><h2 style="font-size:18px;font-weight:600">Account</h2><p id="member-since"></p></div>
+        <button class="btn btn-ghost" type="button" id="signout">Sign out</button>
+      </div>
+    </section>
+  </div>
+</main>
+
+<!-- password: set or change -->
+<dialog class="modal" id="dlg-password" aria-labelledby="dlg-password-title">
+  <form method="dialog" id="password-form" novalidate>
+    <h2 id="dlg-password-title">Set a password</h2>
+    <div class="field" id="current-field" hidden>
+      <label for="current-password">Current password</label>
+      <input class="input" id="current-password" type="password" autocomplete="current-password">
+    </div>
+    <div class="field">
+      <label for="new-password">New password</label>
+      <input class="input" id="new-password" type="password" autocomplete="new-password" minlength="8" placeholder="8 or more characters">
+    </div>
+    <p class="error-text" id="password-error" role="alert"></p>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" type="button" data-close>Cancel</button>
+      <button class="btn btn-primary" type="submit" id="password-save">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- authenticator app: set up, then the recovery codes -->
+<dialog class="modal" id="dlg-totp" aria-labelledby="dlg-totp-title">
+  <form method="dialog" id="totp-form" novalidate>
+    <h2 id="dlg-totp-title">Set up an authenticator app</h2>
+    <div class="steps" id="totp-setup">
+      <p class="muted">Add this key to your authenticator app (Google Authenticator, 1Password, Authy…), then type the code it shows.</p>
+      <div class="field">
+        <span class="label">Setup key</span>
+        <div class="mono-box" id="totp-secret"></div>
+        <a class="link-btn" id="totp-uri" href="#">Open in authenticator app</a>
+      </div>
+      <div class="field">
+        <label for="totp-code">Code from the app</label>
+        <input class="input" id="totp-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456">
+      </div>
+      <p class="error-text" id="totp-error" role="alert"></p>
+    </div>
+    <div class="steps" id="totp-done" hidden>
+      <p class="muted">Two-step verification is on. Save these recovery codes somewhere safe. Each works once, if you lose your phone. They are not shown again.</p>
+      <div class="codes" id="recovery-codes"></div>
+      <button class="btn btn-ghost btn-sm" type="button" id="copy-codes" style="justify-self:start">Copy codes</button>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" type="button" data-close id="totp-cancel">Cancel</button>
+      <button class="btn btn-primary" type="submit" id="totp-submit">Turn on</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- authenticator app: turn off -->
+<dialog class="modal" id="dlg-totp-off" aria-labelledby="dlg-totp-off-title">
+  <form method="dialog" id="totp-off-form" novalidate>
+    <h2 id="dlg-totp-off-title">Turn off two-step verification?</h2>
+    <p class="muted">Signing in will no longer ask for a code from your app.</p>
+    <div class="field">
+      <label for="totp-off-code">Code from the app, or a recovery code</label>
+      <input class="input" id="totp-off-code" autocomplete="one-time-code" maxlength="11">
+    </div>
+    <p class="error-text" id="totp-off-error" role="alert"></p>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" type="button" data-close>Cancel</button>
+      <button class="btn btn-danger" type="submit" id="totp-off-submit">Turn off</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- email: change (add the new one, then the old one comes off) -->
+<dialog class="modal" id="dlg-email" aria-labelledby="dlg-email-title">
+  <form method="dialog" id="email-form" novalidate>
+    <h2 id="dlg-email-title">Change email</h2>
+    <div class="field">
+      <label for="new-email">New email</label>
+      <input class="input" id="new-email" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com">
+    </div>
+    <div class="field" id="email-code-field" hidden>
+      <label for="email-code">Code sent to <span id="email-sent-to"></span></label>
+      <input class="input" id="email-code" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="123456">
+    </div>
+    <p class="error-text" id="email-error" role="alert"></p>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" type="button" data-close>Cancel</button>
+      <button class="btn btn-primary" type="submit" id="email-submit">Send code</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- username: change -->
+<dialog class="modal" id="dlg-username" aria-labelledby="dlg-username-title">
+  <form method="dialog" id="username-form" novalidate>
+    <h2 id="dlg-username-title">Change username</h2>
+    <p class="muted">Your old username becomes free for anyone to take.</p>
+    <div class="field">
+      <label for="new-username">New username</label>
+      <div class="input-prefix"><span>@</span><input class="input" id="new-username" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="30"></div>
+      <p class="hint" id="username-hint" aria-live="polite"></p>
+    </div>
+    <p class="error-text" id="username-error" role="alert"></p>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" type="button" data-close>Cancel</button>
+      <button class="btn btn-primary" type="submit" id="username-save">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- attach a wallet: pick one in this browser -->
+<dialog class="modal" id="dlg-wallet" aria-labelledby="dlg-wallet-title">
+  <div class="modal-body">
+    <h2 id="dlg-wallet-title">Attach a wallet</h2>
+    <p class="muted">It signs a short message marked “link”. Nothing moves.</p>
+    <div class="wallet-list" id="wallet-picker"></div>
+    <p class="error-text" id="wallet-error" role="alert"></p>
+    <div class="modal-actions"><button class="btn btn-ghost" type="button" data-close>Cancel</button></div>
+  </div>
+</dialog>
+
+<!-- confirm a removal -->
+<dialog class="modal" id="dlg-confirm" aria-labelledby="dlg-confirm-title">
+  <form method="dialog" id="confirm-form">
+    <h2 id="dlg-confirm-title"></h2>
+    <p class="muted" id="confirm-text"></p>
+    <p class="error-text" id="confirm-error" role="alert"></p>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" type="button" data-close>Cancel</button>
+      <button class="btn btn-danger" type="submit" id="confirm-ok">Remove</button>
+    </div>
+  </form>
+</dialog>
+
+<div class="toast" id="toast" role="status"></div>
+<script type="module" src="/profile.mjs"></script>
+<script type="module" src="/nav.mjs"></script>
+</body>
+</html>

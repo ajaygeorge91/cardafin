@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1456f0">
+<title>Tracked addresses · cardafin</title>
+<link rel="icon" href="/mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/site.css">
+<style>
+  main.page { display: grid; gap: 20px; }
+  .page-head { margin-bottom: 0; }
+  .crumb { margin-bottom: -12px; }
+  .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .bar select.input { min-height: 44px; width: auto; font-size: 14px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chipf { min-height: 36px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line-2); background: var(--surface); color: var(--muted); font-weight: 600; font-size: 13px; }
+  .chipf:hover { border-color: var(--blue); color: var(--text); }
+  .chipf.on { background: var(--blue); border-color: var(--blue); color: #fff; }
+  .card.flush { padding: 0; overflow: hidden; }
+  .table-box { max-height: 70vh; overflow: auto; }
+  table.data { font-size: 14px; }
+  table.data th { position: sticky; top: 0; z-index: 1; }
+  table.data td { padding: 10px 16px; }
+  tr.dim td { color: var(--faint); }
+  tr.found td { background: var(--amber-bg); }
+  table.data td.amt, table.data th.amt { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  td.path, td.addr { font-family: var(--mono); font-size: 12.5px; white-space: nowrap; }
+  td.path { color: var(--muted); }
+  td.who { white-space: nowrap; }
+  .st { display: inline-block; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; white-space: nowrap; background: var(--tint); color: var(--muted); }
+  .st.used { background: var(--green-bg); color: var(--green); }
+  .st.unused { background: none; color: var(--faint); padding-left: 0; }
+  .st.found { margin-left: 6px; background: var(--amber-bg); color: var(--amber); }
+  #empty { padding: 24px; text-align: center; color: var(--muted); }
+</style>
+</head>
+<body>
+<header class="nav">
+  <div class="wrap nav-row">
+    <a class="brand" href="/"><img src="/mark.svg" alt="">cardafin</a>
+    <nav class="nav-links" aria-label="Main"><a href="/profile">Profile</a><a href="/wallets" aria-current="page">Wallets</a><a href="/explorer">Explorer</a><a href="/help">Help</a></nav>
+    <div class="nav-actions" data-nav-actions>
+      <a class="btn btn-quiet" href="/signin" data-signed-out>Sign in</a>
+      <a class="btn btn-primary" href="/signin" data-signed-out>Create profile</a>
+      <a class="me-chip" href="/profile" data-signed-in hidden><span class="avatar sm" data-me-initial>·</span><span data-me-name>Your profile</span></a>
+    </div>
+  </div>
+</header>
+
+<main class="wrap page" id="main" hidden>
+  <a class="crumb" href="/wallets">← Wallets</a>
+  <div class="page-head">
+    <div>
+      <h1 class="page-title">Tracked addresses</h1>
+      <p id="summary"></p>
+    </div>
+    <div class="bar">
+      <select class="input" id="wallet-filter" aria-label="Wallet"></select>
+      <button class="btn btn-ghost" type="button" id="export-csv">Export CSV</button>
+      <button class="btn btn-ghost" type="button" id="export-json">Export JSON</button>
+    </div>
+  </div>
+  <div class="chips" id="chips"></div>
+  <section class="card flush">
+    <div class="table-box">
+      <table class="data">
+        <thead><tr><th>Wallet · account</th><th>Kind</th><th>Path</th><th>Address</th><th>Status</th><th class="amt">ADA</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+      <p id="empty" hidden>Nothing matches.</p>
+    </div>
+  </section>
+  <p class="hint">Change how many addresses are tracked on each wallet's page.</p>
+</main>
+<script type="module" src="/tracked.mjs"></script>
+<script type="module" src="/nav.mjs"></script>
+</body>
+</html>

@@ -1,154 +1,145 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0b1c33">
-  <meta name="description" content="Create tokens, publish verifiable records, and connect your Cardano wallet in one workspace.">
-  <title>Cardafin — Create on Cardano</title>
-  <link rel="icon" href="./mark.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./styles.css">
-  <script type="module" src="./app.mjs"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1456f0">
+<meta name="description" content="One profile for all your Cardano wallets. Sign in your way, see every asset in one place. Your keys stay in your wallet.">
+<title>cardafin — one profile for all your Cardano wallets</title>
+<link rel="icon" href="/mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/site.css">
+<style>
+  .hero { background: var(--blue); color: #fff; }
+  .hero .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 48px 72px; padding: clamp(48px, 7vw, 96px) 0; }
+  .hero-copy { flex: 1 1 460px; min-width: 0; display: grid; gap: 24px; justify-items: start; }
+  .hero h1 { font-size: clamp(38px, 5vw, 60px); line-height: 1.05; letter-spacing: -.035em; font-weight: 700; }
+  .hero p { max-width: 460px; font-size: 19px; color: #dce7ff; }
+  .hero .cta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; margin-top: 8px; }
+  .btn-white { background: #fff; color: var(--text); }
+  .btn-white:hover { background: var(--blue-bg); }
+  .link-white { min-height: 44px; display: inline-flex; align-items: center; color: #fff; font-weight: 600; }
+  .link-white:hover { text-decoration: underline; }
+
+  .preview { flex: 1 1 380px; min-width: 0; max-width: 460px; margin-inline: auto; background: var(--surface); color: var(--text); border-radius: 16px; box-shadow: 0 24px 60px rgba(4, 22, 74, .35); overflow: hidden; }
+  .preview-head { display: flex; align-items: center; gap: 14px; padding: 18px 24px; border-bottom: 1px solid var(--line); }
+  .preview-head b { display: block; font-size: 17px; }
+  .preview-head small { color: var(--muted); font-size: 13px; }
+  .preview .th { display: flex; justify-content: space-between; padding: 10px 24px; background: var(--page); font-size: 12px; font-weight: 600; color: var(--muted); }
+  .preview .tr { display: flex; align-items: center; gap: 12px; padding: 13px 24px; border-top: 1px solid var(--line); font-weight: 600; }
+  .preview .tr span:nth-child(2) { flex: 1; }
+  .preview .tr span:last-child { font-variant-numeric: tabular-nums; }
+
+  .reasons { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: 40px 48px; padding: clamp(56px, 8vw, 96px) 0; }
+  .reasons div { display: grid; gap: 8px; align-content: start; }
+  .reasons svg { width: 28px; height: 28px; fill: none; stroke: var(--blue); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; margin-bottom: 6px; }
+  .reasons h2 { font-size: 20px; font-weight: 600; }
+  .reasons p { color: var(--muted); }
+
+  .band { background: var(--tint); border-block: 1px solid var(--line); }
+  .band .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 40px 72px; padding: clamp(56px, 8vw, 96px) 0; }
+  .band-copy { flex: 1 1 360px; min-width: 0; display: grid; gap: 12px; justify-items: start; }
+  .band-copy p { color: var(--muted); font-size: 17px; max-width: 420px; }
+  .band .table-box { flex: 1 1 440px; min-width: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+  .band table.data { min-width: 400px; }
+  .arrow-link { min-height: 44px; display: inline-flex; align-items: center; gap: 8px; color: var(--blue); font-weight: 600; }
+  .arrow-link:hover { color: var(--blue-hover); }
+  .arrow-link svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+  .final { display: grid; justify-items: center; gap: 24px; text-align: center; padding: clamp(56px, 8vw, 104px) 0; }
+  .final h2 { font-size: clamp(30px, 4vw, 44px); font-weight: 700; letter-spacing: -.03em; }
+</style>
 </head>
 <body>
-  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-    <symbol id="arrow" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></symbol>
-    <symbol id="wallet" viewBox="0 0 24 24"><path d="M19 8V6a2 2 0 0 0-2-2H6a3 3 0 0 0 0 6h14a1 1 0 0 1 1 1v7a2 2 0 0 1-2 2H6a3 3 0 0 1-3-3V7m18 6h-5a2 2 0 1 0 0 4h5"/></symbol>
-    <symbol id="record" viewBox="0 0 24 24"><path d="M7 3h7l5 5v12a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V5a2 2 0 0 1 2-2Zm7 0v5h5M9 12h6m-6 4h6"/></symbol>
-    <symbol id="check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
-    <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
-  </svg>
+<header class="nav">
+  <div class="wrap nav-row">
+    <a class="brand" href="/"><img src="/mark.svg" alt="">cardafin</a>
+    <nav class="nav-links" aria-label="Main"><a href="/profile">Profile</a><a href="/wallets">Wallets</a><a href="/explorer">Explorer</a><a href="/help">Help</a></nav>
+    <div class="nav-actions" data-nav-actions>
+      <a class="btn btn-quiet" href="/signin" data-signed-out>Sign in</a>
+      <a class="btn btn-primary" href="/signin" data-signed-out>Create profile</a>
+      <a class="me-chip" href="/profile" data-signed-in hidden><span class="avatar sm" data-me-initial>·</span><span data-me-name>Your profile</span></a>
+    </div>
+  </div>
+</header>
 
-  <div class="mast">
-    <a class="skip-link" href="#main">Skip to content</a>
-    <header class="topbar wrap">
-      <a class="brand" href="./" aria-label="Cardafin home"><img src="./mark.svg" alt="" width="32" height="32">cardafin</a>
-      <nav aria-label="Main navigation">
-        <a href="#capabilities">Capabilities</a>
-        <a href="#example">Record demo</a>
-      </nav>
-      <button class="button button-outline" type="button" data-connect>
-        <svg class="icon"><use href="#wallet"/></svg><span>Connect wallet</span>
-      </button>
-    </header>
-
-    <main id="main">
-      <section class="hero wrap" aria-labelledby="hero-title">
-        <div class="hero-copy">
-          <div class="network"><span></span> Built for Cardano mainnet</div>
-          <h1 id="hero-title">Cardano,<br><span>made clear.</span></h1>
-          <p>Create tokens, publish records anyone can verify, and prove who’s behind an action. Start with the wallet you already use.</p>
-          <div class="hero-actions">
-            <button class="button button-primary" type="button" data-connect>
-              <svg class="icon"><use href="#wallet"/></svg><span>Connect wallet</span>
-            </button>
-            <a class="button button-link" href="#example">Explore a record <svg class="icon"><use href="#arrow"/></svg></a>
-          </div>
-        </div>
-
-        <div class="hero-stage" id="example">
-          <div class="chart" aria-hidden="true">
-            <svg viewBox="0 0 650 610" fill="none">
-              <defs>
-                <linearGradient id="orbit-ink" x1="0" y1="580" x2="640" y2="55" gradientUnits="userSpaceOnUse">
-                  <stop stop-color="#72bbec" stop-opacity=".12"/><stop offset=".55" stop-color="#72bbec" stop-opacity=".6"/><stop offset="1" stop-color="#a7d8ff" stop-opacity=".22"/>
-                </linearGradient>
-                <pattern id="chart-grid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0v32" stroke="#9ac8eb" stroke-opacity=".14"/></pattern>
-                <radialGradient id="chart-mask"><stop offset=".25" stop-color="white"/><stop offset="1" stop-color="black"/></radialGradient>
-                <mask id="fade-grid"><rect width="650" height="610" fill="url(#chart-mask)"/></mask>
-              </defs>
-              <rect width="650" height="610" fill="url(#chart-grid)" mask="url(#fade-grid)"/>
-              <g transform="rotate(-26 335 302)" stroke="url(#orbit-ink)">
-                <ellipse cx="335" cy="302" rx="303" ry="187"/>
-                <ellipse cx="335" cy="302" rx="303" ry="159"/>
-                <ellipse cx="335" cy="302" rx="303" ry="124"/>
-                <ellipse cx="335" cy="302" rx="303" ry="86"/>
-                <ellipse cx="335" cy="302" rx="303" ry="44"/>
-                <path d="M32 302h606M335 115v374" stroke-dasharray="3 7"/>
-                <circle cx="100" cy="184" r="5" fill="#9ed8fb"/>
-                <circle cx="578" cy="411" r="5" fill="#efb48e"/>
-                <circle cx="499" cy="174" r="3" fill="#9ed8fb"/>
-                <circle cx="84" cy="391" r="3" fill="#efb48e"/>
-              </g>
-              <path d="M76 171h20m-10-10v20m474 299h20m-10-10v20M507 59h12m-6-6v12M130 519h12m-6-6v12" stroke="#a0c9eb" opacity=".6"/>
-            </svg>
-          </div>
-          <figure class="demo" aria-labelledby="demo-title">
-            <div class="demo-bar">
-              <span class="demo-label"><svg class="icon"><use href="#record"/></svg> Record explorer</span>
-              <span class="sample-tag">Sample data</span>
-            </div>
-            <div class="demo-body">
-              <div class="demo-heading">
-                <div><h2 id="demo-title">A listing’s history</h2><p>Plotmap / 6wm18g2a5x</p></div>
-                <span class="status-pill" id="record-status">Sold</span>
-              </div>
-              <ol class="timeline" aria-label="Record versions">
-                <li><button type="button" data-version="0" aria-pressed="false"><span class="point"></span><span>Published</span><time datetime="2026-11-02">Nov 2</time></button></li>
-                <li><button type="button" data-version="1" aria-pressed="false"><span class="point"></span><span>Price updated</span><time datetime="2026-11-06">Nov 6</time></button></li>
-                <li><button type="button" data-version="2" aria-pressed="true"><span class="point"></span><span>Marked sold</span><time datetime="2026-11-10">Nov 10</time></button></li>
-              </ol>
-              <div class="record-detail">
-                <div><span>Asking price</span><strong id="record-price">₹82,50,000</strong></div>
-                <div><span>Version <b id="version-number">3</b> hash</span><code id="record-hash" title="c7832459e9e97c8a3c6dcec23e192f1b16d6fe2b0981dfd1d14972a6ddbaf2fa">c7832459…ddbaf2fa</code></div>
-              </div>
-              <button class="verify-button" id="verify" type="button"><svg class="icon"><use href="#check"/></svg> Verify this version <svg class="icon verify-arrow"><use href="#arrow"/></svg></button>
-              <p class="verify-result" id="verify-result" role="status"></p>
-            </div>
-          </figure>
-          <p class="stage-caption">An interactive example using a fictional listing</p>
-        </div>
-      </section>
-  <section class="capabilities" id="capabilities" aria-labelledby="capabilities-title">
+<main>
+  <section class="hero">
     <div class="wrap">
-      <div class="section-heading">
-        <h2 id="capabilities-title">What will you put on chain?</h2>
-        <p>Start with something you already do. Cardafin gives you a straightforward way to take it on chain.</p>
+      <div class="hero-copy">
+        <h1>One profile for all your Cardano wallets.</h1>
+        <p>Sign in your way. See every asset in one place. Your keys stay in your wallet.</p>
+        <div class="cta">
+          <a class="btn btn-lg btn-white" href="/signin">Create your profile</a>
+          <a class="link-white" href="/signin#wallet">Sign in with a wallet</a>
+        </div>
       </div>
-      <div class="capability-grid">
-        <article>
-          <svg class="feature-art" viewBox="0 0 76 64" fill="none" aria-hidden="true"><path d="m37 5 25 14-25 14L12 19 37 5Z" fill="#ccdef2"/><path d="m12 19 25 14 25-14v26L37 59 12 45V19Zm25 14v26m0-54 25 14-25 14L12 19 37 5Z"/><path d="m12 32 25 14 25-14M24 12l25 14" opacity=".55"/><circle cx="62" cy="19" r="4" fill="#e6a37e"/></svg>
-          <h3>Create assets</h3>
-          <p>Issue tokens and NFTs for a project, a membership, or a collectible. Review what you’re creating before it goes on chain.</p>
-        </article>
-        <article>
-          <svg class="feature-art" viewBox="0 0 76 64" fill="none" aria-hidden="true"><path d="m38 22 26 14-26 14-26-14 26-14Z" fill="#d9e6f4"/><path d="m38 32 26 14-26 14-26-14m26-24 26 14-26 14-26-14" opacity=".7"/><path d="m38 5 26 14-26 14-26-14L38 5Z" fill="#d1e2f3"/><path d="m29 18 6 4 13-7"/><circle cx="64" cy="19" r="4" fill="#e6a37e"/></svg>
-          <h3>Publish records</h3>
-          <p>Keep a history people can verify for themselves. A listing, a certificate, or a document can have a permanent record of changes.</p>
-        </article>
-        <article>
-          <svg class="feature-art" viewBox="0 0 76 64" fill="none" aria-hidden="true"><circle cx="38" cy="32" r="26" fill="#d9e6f4"/><circle cx="38" cy="32" r="18"/><path d="M34 45V33a7 7 0 1 1 8 0v12m-8-7h8M38 6v8m0 36v8M12 32h8m36 0h8"/><circle cx="57" cy="13" r="4" fill="#e6a37e"/></svg>
-          <h3>Prove control</h3>
-          <p>Use a wallet signature to show that an action came from you. Build toward an identity you can carry between applications.</p>
-        </article>
+
+      <div class="preview" aria-hidden="true">
+        <div class="preview-head">
+          <span class="avatar" style="width:44px;height:44px;font-size:18px">A</span>
+          <div><b>@ajay_george</b><small>3 wallets</small></div>
+        </div>
+        <div class="th"><span>Asset</span><span>Amount</span></div>
+        <div class="tr"><span class="asset-mark">₳</span><span>ADA</span><span>1,204.50</span></div>
+        <div class="tr"><span class="asset-mark">D</span><span>DRIP</span><span>1,250</span></div>
+        <div class="tr"><span class="asset-mark">P</span><span>PLOT</span><span>15</span></div>
+        <div class="tr"><span class="asset-mark nft">N</span><span>NFTs</span><span>2</span></div>
       </div>
     </div>
   </section>
-    </main>
-  </div>
 
-  <footer class="footer">
+  <section class="wrap reasons" id="how">
+    <div>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2.5"/><path d="M3 10h18M16 14.5h2"/></svg>
+      <h2>Every wallet, one profile</h2>
+      <p>Attach as many wallets as you use. Sign in with any of them.</p>
+    </div>
+    <div>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-3.5 4.5-5 8-5s6.5 1.5 8 5"/></svg>
+      <h2>Sign in your way</h2>
+      <p>Email code, Google, password or wallet. Lose one, use another.</p>
+    </div>
+    <div>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+      <h2>Keys stay with you</h2>
+      <p>Wallets prove themselves by signing a message. Nothing moves, no fee.</p>
+    </div>
+  </section>
+
+  <section class="band">
     <div class="wrap">
-      <a class="brand" href="./"><img src="./mark.svg" alt="" width="28" height="28">cardafin</a>
-      <span>A workspace for Cardano.</span>
-      <a href="#main">Back to top ↑</a>
+      <div class="band-copy">
+        <h2 class="section-title">Every asset, side by side.</h2>
+        <p>ADA, tokens and NFTs across all your wallets. Send any of them to a username or an email.</p>
+        <a class="arrow-link" href="/wallets">Open your wallets <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+      </div>
+      <div class="table-box" aria-hidden="true">
+        <table class="data">
+          <thead><tr><th>Asset</th><th class="r">Amount</th><th>Held in</th></tr></thead>
+          <tbody>
+            <tr><td><b>ADA</b></td><td class="r"><b>1,204.50</b></td><td class="muted">Lace, Eternl, Hardware</td></tr>
+            <tr><td><b>DRIP</b></td><td class="r"><b>1,250</b></td><td class="muted">Lace</td></tr>
+            <tr><td><b>PLOT</b></td><td class="r"><b>15</b></td><td class="muted">Eternl</td></tr>
+            <tr><td><b>NFTs</b></td><td class="r"><b>2</b></td><td class="muted">Hardware</td></tr>
+          </tbody>
+        </table>
+      </div>
     </div>
-  </footer>
+  </section>
 
-  <dialog id="wallet-dialog" aria-labelledby="wallet-title" aria-describedby="wallet-intro wallet-feedback">
-    <div class="dialog-head">
-      <span class="dialog-icon"><svg class="icon"><use href="#wallet"/></svg></span>
-      <form method="dialog"><button class="icon-button" aria-label="Close wallet picker"><svg class="icon"><use href="#close"/></svg></button></form>
-    </div>
-    <h2 id="wallet-title">Connect your wallet</h2>
-    <p id="wallet-intro">Choose an installed Cardano wallet. Your wallet will ask you to approve the connection.</p>
-    <div id="wallet-options" class="wallet-options"></div>
-    <p id="wallet-feedback" class="wallet-feedback" role="status"></p>
-    <div id="wallet-help" hidden>
-      <p>Open this page in a browser with a Cardano wallet extension installed.</p>
-      <div class="wallet-links"><a href="https://www.lace.io/" target="_blank" rel="noreferrer">Lace ↗</a><a href="https://eternl.io/" target="_blank" rel="noreferrer">Eternl ↗</a><a href="https://www.yoroi-wallet.com/" target="_blank" rel="noreferrer">Yoroi ↗</a></div>
-    </div>
-    <form method="dialog"><button class="dialog-back">Back to the page</button></form>
-  </dialog>
+  <section class="wrap final">
+    <h2>Set up in about a minute.</h2>
+    <a class="btn btn-primary btn-lg" href="/signin">Create your profile</a>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="wrap">
+    <span>cardafin · open source, Apache 2.0</span>
+    <nav aria-label="Footer"><a href="/build">How it's built</a><a href="/help">Help</a><a href="/explorer">Explorer</a></nav>
+  </div>
+</footer>
+
+<script type="module" src="/nav.mjs"></script>
 </body>
 </html>

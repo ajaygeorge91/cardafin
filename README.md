@@ -14,12 +14,14 @@ Working today: create and restore wallets, derive addresses, read balances and
 UTxOs, send ADA and native tokens, and mint under time-locked native-script
 policies — over both a CLI and an HTTP API, with every path tested offline.
 
-Being built, as five modules that talk only through frozen interfaces:
+Modules, talking only through frozen interfaces — four built, three being built:
 
 | Module | What it is |
 |---|---|
-| `identity` | CIP-8 / COSE_Sign1 verification — the server half of browser wallet login |
-| `accounts` | CIP-1852 derivation, gap-limit discovery, portfolio aggregation |
+| `identity` | **built** — wallet login: CIP-8 / COSE_Sign1 verification of a CIP-30 signature |
+| `accounts` | **built** — wallet management: stake accounts, addresses by path, gap-limit discovery, delegation, portfolio |
+| `sessions` | **built** — sign in by email code or wallet; one account, many sign-in methods |
+| `profiles` | **built** — username, display name, the profile page |
 | `assets` | CIP-14 fingerprints, CIP-25 and CIP-68 metadata, policy composition |
 | `sessions` | OAuth and wallet login landing on one linked account |
 | `networks` | provider selection, rate limiting, retry and failover |
@@ -41,11 +43,17 @@ service has both a CLI command and an HTTP route.
 The shared foundation for the five modules is in place: their port contracts,
 fingerprinted; the capability registry and its isolation test; the spec vectors
 the crypto modules need; the offline dev console; and the browser half of
-wallet login. 451 tests, all offline.
+wallet login. 538 tests, all offline.
 
-The modules themselves are briefs and route declarations. Every route answers
-`501 NOT_IMPLEMENTED` with a pointer to its README until it is written, and
-`npm run console:probe` shows which.
+`identity` is built: sign in by signing a server-issued challenge with a
+CIP-30 wallet, verified on the server (`src/capabilities/identity/README.md`).
+`test-wallet/` is a CIP-30 wallet extension to test it with, and
+`docs/TESTING.md` describes the whole test setup — unit, interop against
+Emurgo's message-signing library, and end to end in Chromium.
+
+The other four modules are briefs and route declarations. Their routes answer
+`501 NOT_IMPLEMENTED` with a pointer to the README, and `npm run console:probe`
+shows which.
 
 Two caveats. The Lucid adapter has not been run against Preview — see *Not yet
 smoke-tested* below for what to watch on a first run. And the HTTP surface is
@@ -62,10 +70,29 @@ being true.
 
 ```sh
 git clone https://github.com/ajaygeorge91/cardafin && cd cardafin
-npm test               # 451 tests, nothing installed
+npm test               # 600+ tests, nothing installed
 npm run console:probe  # every HTTP route, exercised and printed as text
-npm run console        # the same, in a browser at localhost:8787/console
+npm run console        # the whole app in a browser at localhost:8787 (the Dev menu has the tools)
 ```
+
+`npm run console` also serves the website: the landing page at
+http://localhost:8787/, how it is built (the whole blueprint, for sceptics) at `/build`, sign-in at `/signin`, your profile at `/profile`, and
+the test inbox at `/inbox`, where sign-in codes land (nothing is really
+sent), and the test network's harness at `/testnet`. Profiles persist in
+`.data/dev.sqlite`; the test network is reseeded on every start.
+
+For production, `npm run serve` needs `DATABASE_URL` (Postgres), `SMTP_URL`
+and `MAIL_FROM` for profiles; `npm run smoke:serve` checks that wiring
+against a throwaway Postgres and a local SMTP server.
+
+Plans in progress live at http://localhost:8787/drafts while the console runs:
+one page per draft (`web/drafts/`), with its open decisions answered in the
+page and saved to `docs/drafts/<draft>.answers.json`.
+
+For wallet login in the browser, install the web wallet into Chrome once —
+`npm run wallet:install -- --chrome <chrome> --profile <user-data-dir>`, or
+`chrome://extensions` → Developer mode → Load unpacked — see
+`test-wallet/README.md`.
 
 `npm run console` serves the whole service over a deterministic fake ledger.
 There is no executor behind it, so it cannot reach a chain. The page is plain
@@ -248,9 +275,9 @@ in-memory lookup.
 
 | Code | Status |
 |---|---|
-| `INVALID_*`, `BELOW_MIN_ADA`, `WRONG_NETWORK` | 400 |
+| `INVALID_*` (except `INVALID_SIGNATURE`), `BELOW_MIN_ADA`, `WRONG_NETWORK` | 400 |
 | `INSUFFICIENT_FUNDS` | 402 |
-| `UNAUTHORIZED` | 401 |
+| `UNAUTHORIZED`, and wallet login's `INVALID_SIGNATURE`, `UNKNOWN_CHALLENGE`, `WRONG_DOMAIN`, `CHALLENGE_EXPIRED` | 401 |
 | `MAINNET_NOT_CONFIRMED` | 403 |
 | `NOT_IMPLEMENTED` | 501 |
 | `NO_API_KEYS` | 503 |
@@ -381,7 +408,7 @@ transaction has been submitted. On a first real run, watch for:
 ## Test
 
 `npm test` runs `node --experimental-strip-types --test 'src/**/*.test.ts'
-'web/**/*.test.mjs'` directly against the sources, with Node's built-in type
+'web/**/*.test.mjs' 'test-wallet/**/*.test.mjs'` directly against the sources, with Node's built-in type
 stripping and built-in test runner (`node:test` + `node:assert/strict`). It
 needs no `node_modules`, no network access and no key: `src/core`,
 `src/ports`, `src/services`, `src/capabilities`, `src/fixtures` and
@@ -484,9 +511,9 @@ pure and tested. See `docs/ARCHITECTURE.md` for the full, binding spec.
 enforced by tests rather than asked for politely. `SECURITY.md` is how to
 report a vulnerability privately, and what is a known limit rather than a bug.
 
-The five modules under `src/capabilities/` are unimplemented by design — open
-an issue before taking one on, so two people do not write the same CBOR
-decoder.
+Four of the five modules under `src/capabilities/` are unimplemented by
+design — open an issue before taking one on. The CBOR decoder and BLAKE2b
+they need are already in `src/core/`.
 
 ## License
 

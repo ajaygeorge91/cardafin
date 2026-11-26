@@ -17,7 +17,19 @@ export type ErrorCode =
   | "MAINNET_NOT_CONFIRMED"
   | "NOT_IMPLEMENTED"
   | "PROVIDER_ERROR"
-  | "INVALID_REQUEST";
+  | "INVALID_REQUEST"
+  // Wallet login (identity). A login that fails is a 401, and each of these
+  // says which of the checks failed, so a person can be told what to do.
+  | "INVALID_SIGNATURE"
+  | "UNKNOWN_CHALLENGE"
+  | "CHALLENGE_EXPIRED"
+  | "WRONG_DOMAIN"
+  // Profiles and sign-in.
+  | "CONFLICT"
+  | "NOT_SIGNED_IN"
+  | "INVALID_CODE"
+  | "RATE_LIMITED"
+  | "NOT_CONFIGURED";
 
 export const ERROR_CODES: readonly ErrorCode[] = [
   "INVALID_ADDRESS",
@@ -33,6 +45,15 @@ export const ERROR_CODES: readonly ErrorCode[] = [
   "NOT_IMPLEMENTED",
   "PROVIDER_ERROR",
   "INVALID_REQUEST",
+  "INVALID_SIGNATURE",
+  "UNKNOWN_CHALLENGE",
+  "CHALLENGE_EXPIRED",
+  "WRONG_DOMAIN",
+  "CONFLICT",
+  "NOT_SIGNED_IN",
+  "INVALID_CODE",
+  "RATE_LIMITED",
+  "NOT_CONFIGURED",
 ];
 
 export class CardafinError extends Error {

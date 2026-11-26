@@ -15,9 +15,10 @@ const NETWORK_NAMES = { 0: 'Testnet', 1: 'Mainnet' };
  * display-only version and stays as it was; anything that needs to sign
  * needs the handle, so it comes through here.
  */
-export async function enableWallet(wallet) {
+export async function enableWallet(wallet, { accountKeys = false } = {}) {
   try {
-    const api = await wallet.enable();
+    // CIP-104 asks, in the same connection window, for the account keys too.
+    const api = await (accountKeys ? wallet.enable({ extensions: [{ cip: 104 }] }) : wallet.enable());
     const networkId = await api.getNetworkId();
     return { name: wallet.name, networkId, network: NETWORK_NAMES[networkId] ?? 'Unknown network', api };
   } catch (error) {

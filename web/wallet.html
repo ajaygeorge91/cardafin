@@ -1,0 +1,363 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1456f0">
+<title>Manage wallet · cardafin</title>
+<link rel="icon" href="/mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/site.css">
+<style>
+  main.page { display: grid; gap: 24px; }
+  .crumb { margin-bottom: -16px; }
+  .page-head { margin-bottom: 0; align-items: flex-start; }
+  .head { display: flex; gap: 16px; align-items: flex-start; min-width: 0; }
+  .head .wallet-mark { width: 52px; height: 52px; font-size: 22px; border-radius: 12px; margin-top: 2px; }
+  .head .title { display: flex; align-items: center; gap: 4px 10px; flex-wrap: wrap; }
+  .rename { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 6px; }
+  .rename .input { min-height: 44px; max-width: 260px; }
+  .kinds { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 10px; }
+  .kinds button { min-height: 36px; border: 1px solid var(--line-2); background: var(--surface); color: var(--muted); font-weight: 600; font-size: 13px; padding: 0 12px; border-radius: 999px; }
+  .kinds button:hover { border-color: var(--blue); color: var(--text); }
+  .kinds button.on { background: var(--blue-bg); border-color: var(--blue); color: var(--blue-ink); }
+  .kinds .input { min-height: 36px; width: 170px; font-size: 14px; padding: 0 10px; }
+  .mode { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; font-size: 14px; font-weight: 600; user-select: none; }
+  .mode input { appearance: none; width: 44px; height: 26px; border-radius: 99px; background: var(--line-2); position: relative; cursor: pointer; transition: background .15s; flex: none; margin: 0; }
+  .mode input::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: var(--shadow); transition: transform .15s; }
+  .mode input:checked { background: var(--blue); }
+  .mode input:checked::after { transform: translateX(18px); }
+
+  .layout { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 24px; }
+  .layout > .main-col { flex: 999 1 560px; min-width: 0; display: grid; gap: 24px; }
+  .layout > .side { flex: 1 1 320px; min-width: 0; display: grid; gap: 24px; }
+  .card.flush { padding: 0; overflow: hidden; }
+  .card.flush > .card-head { padding: 16px 24px; align-items: center; }
+  .card-head { margin-bottom: 16px; }
+  .card.flush > .card-head { margin-bottom: 0; }
+  .foot { padding: 12px 24px; border-top: 1px solid var(--line); font-size: 14px; color: var(--muted); }
+  .act-link { min-height: 44px; display: inline-flex; align-items: center; padding: 0 4px; border: 0; background: none; color: var(--blue); font-weight: 600; font-size: 15px; }
+  .act-link:hover { color: var(--blue-hover); text-decoration: underline; }
+  .help-link { color: var(--blue); font-size: 14px; font-weight: 500; }
+  .help-link:hover { text-decoration: underline; }
+  .links { display: flex; flex-wrap: wrap; gap: 4px 20px; font-size: 14px; }
+  .links a { min-height: 44px; display: inline-flex; align-items: center; color: var(--blue); font-weight: 600; }
+  .links a:hover { text-decoration: underline; }
+  .seg { display: inline-flex; flex-wrap: wrap; padding: 3px; border-radius: 10px; background: var(--page); border: 1px solid var(--line); }
+  .seg button { min-height: 36px; border: 0; background: none; color: var(--muted); font-weight: 600; font-size: 13px; padding: 0 12px; border-radius: 8px; }
+  .seg button.on { background: var(--surface); color: var(--text); box-shadow: 0 0 0 1px var(--line-2); }
+  .copy { min-height: 28px; border: 1px solid var(--line-2); border-radius: 6px; background: var(--surface); color: var(--muted); font-size: 12px; font-weight: 600; padding: 0 8px; margin-left: 6px; display: inline-flex; align-items: center; font-family: inherit; }
+  .copy:hover { color: var(--blue); border-color: var(--blue); }
+
+  /* assets */
+  table.data.assets { min-width: 480px; }
+  table.data.assets td { padding: 14px 16px; }
+  table.data.assets tr > :first-child { padding-left: 24px; }
+  table.data.assets tr > :last-child { padding-right: 24px; }
+  .asset { display: flex; align-items: center; gap: 12px; }
+  .asset-name b { display: block; font-weight: 600; }
+  .asset-name small { display: block; font-size: 13px; color: var(--muted); }
+  td.amount { font-weight: 600; white-space: nowrap; }
+  td.act { width: 1%; white-space: nowrap; }
+  tr.nft-row td { background: var(--page); }
+  .nfts { display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: 10px; }
+  .nft { border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--surface); font-size: 12px; color: var(--muted); text-align: center; }
+  .nft img, .nft-blank { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; }
+  .nft-blank { display: grid; place-items: center; background: var(--blue-bg); color: var(--blue); font-weight: 700; font-size: 20px; }
+  .nft span { display: block; padding: 4px 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .side table.data.assets { min-width: 0; }
+  .side table.data.assets td { padding: 12px; }
+  .side .asset-name small { display: none; }
+  @media (max-width: 600px) {
+    table.data.assets { min-width: 0; }
+    table.data.assets .held { display: none; }
+    table.data.assets td { padding: 12px 10px; }
+    table.data.assets tr > :first-child { padding-left: 16px; }
+    table.data.assets tr > :last-child { padding-right: 16px; }
+  }
+
+  /* simple view */
+  #simple-view { display: grid; gap: 24px; }
+  .s-stake { display: grid; gap: 2px; }
+  .s-stake b { font-weight: 600; }
+  .s-stake span { color: var(--muted); font-size: 14px; }
+  .s-acct { display: grid; gap: 8px; padding: 16px 24px; border-top: 1px solid var(--line); }
+  .s-acct .top { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+  .s-acct .top b { font-weight: 600; font-size: 16px; }
+  .s-acct .top .count { margin-left: auto; color: var(--muted); font-size: 14px; }
+  .s-acct .line { display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: center; font-size: 14px; color: var(--muted); }
+  .s-acct .line b { color: var(--text); font-weight: 600; }
+  .s-acct .acts { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .s-acct.available .line { color: var(--faint); }
+  .s-acct .error-text:empty { display: none; }
+  .inboxline { display: flex; gap: 8px 12px; align-items: center; flex-wrap: wrap; font-size: 14px; color: var(--muted); }
+  .minibar { flex: 1; min-width: 80px; max-width: 200px; height: 6px; border-radius: 99px; background: var(--line); overflow: hidden; }
+  .minibar i { display: block; height: 100%; background: var(--blue); }
+  .tidy { display: grid; gap: 8px; padding: 12px 14px; border-radius: 10px; background: var(--tint); border: 1px solid var(--line); font-size: 14px; color: var(--muted); }
+  .tidy b { color: var(--text); }
+  .warnline { font-size: 13px; color: var(--amber); }
+
+  /* advanced: tabs, panels */
+  .tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+  .tab { min-height: 44px; display: inline-flex; align-items: center; gap: 8px; padding: 0 14px; border-radius: 8px; border: 1px solid var(--line-2); background: var(--surface); color: var(--text); font-weight: 600; font-size: 14px; }
+  .tab small { color: var(--muted); font-weight: 500; }
+  .tab:hover { border-color: var(--blue); }
+  .tab.on { background: var(--blue); border-color: var(--blue); color: #fff; }
+  .tab.on small { color: #dce7ff; }
+  .tab.add, .tab.available { border-style: dashed; color: var(--muted); }
+  .tab.available.on { border-style: solid; }
+  .tab .watch { font-size: 12px; color: var(--faint); font-weight: 500; }
+  .tab.on .watch { color: #dce7ff; }
+  .panel { display: grid; gap: 16px; }
+  .add-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  @media (max-width: 800px) { .add-grid { grid-template-columns: 1fr; } }
+  .add-grid > div { display: grid; gap: 8px; align-content: start; }
+  .add-grid b { font-weight: 600; }
+
+  /* addresses */
+  .track { display: grid; gap: 8px; margin: 0 24px 12px; padding: 12px; border-radius: 10px; background: var(--page); border: 1px solid var(--line); }
+  .track-row { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
+  .track-row .label { font-size: 14px; }
+  .track-row .count { width: 80px; min-height: 40px; font-size: 14px; text-align: center; padding: 0 6px; }
+  .track .why { font-size: 13px; color: var(--muted); }
+  .track .raise { font-size: 13px; color: var(--amber); }
+  .scan { font-size: 13px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px 16px; padding: 0 24px 12px; }
+  .scan b { color: var(--text); font-weight: 600; }
+  #no-key { margin: 0 24px 16px; }
+  .addr-table { max-height: 560px; overflow: auto; border-top: 1px solid var(--line); }
+  .addr-table table.data { font-size: 14px; }
+  .addr-table table.data th { position: sticky; top: 0; z-index: 1; }
+  .addr-table table.data td { padding: 8px 12px; }
+  .addr-table table.data th { padding: 10px 12px; }
+  tr.unused td { color: var(--faint); }
+  tr.funded td.amt { font-weight: 600; }
+  table.data td.amt, table.data th.amt { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  td.path, td.addr { font-family: var(--mono); font-size: 12.5px; white-space: nowrap; }
+  td.path { color: var(--muted); }
+  .st { display: inline-block; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; white-space: nowrap; background: var(--tint); color: var(--muted); }
+  .st.used { background: var(--green-bg); color: var(--green); }
+  .st.unused { background: none; padding-left: 0; color: var(--faint); }
+  .found-row { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; padding: 12px 24px; border-top: 1px solid var(--line); }
+  .found-row .what { flex: 1 1 200px; min-width: 0; }
+  .found-row .what b { display: block; font-weight: 600; }
+  .found-row .what small { font-family: var(--mono); color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+  .found-row .amt { font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
+
+  /* staking, key details */
+  .pool-box { display: grid; gap: 12px; }
+  .pool-main { display: flex; gap: 12px; align-items: center; }
+  .pool-badge { min-width: 56px; height: 44px; padding: 0 10px; border-radius: 8px; display: grid; place-items: center; font-weight: 700; font-size: 14px; background: var(--blue-bg); color: var(--blue-ink); flex: none; }
+  .pool-badge.none { background: var(--tint); color: var(--faint); }
+  .pool-main b { font-weight: 600; }
+  .kv { display: grid; gap: 8px; font-size: 14px; }
+  .kv > div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+  .kv span:first-child { color: var(--muted); flex: none; }
+  .kv span:last-child { text-align: right; overflow-wrap: anywhere; }
+  .sat { height: 6px; border-radius: 99px; background: var(--line); overflow: hidden; }
+  .sat i { display: block; height: 100%; border-radius: inherit; background: var(--blue); }
+  .sat.over i { background: var(--red); }
+  .pools { display: grid; gap: 8px; margin-top: 12px; }
+  .pool-row { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); }
+  .pool-row.current { border-color: var(--blue); }
+  .pool-row b { font-weight: 600; }
+  .pool-row .stats { font-size: 13px; color: var(--muted); }
+  .keyd .kv span:last-child { font-family: var(--mono); font-size: 12.5px; }
+  .keyd .kv span.plain { font-family: inherit; font-size: 14px; }
+  .keyd .notes { display: grid; gap: 6px; margin-top: 12px; }
+  .keyd .notes p { font-size: 13px; color: var(--muted); }
+  .row-inline { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .keybox { min-height: 74px; font-family: var(--mono); font-size: 12.5px; resize: vertical; padding: 10px 12px; }
+  .confirm { color: var(--red); font-size: 14px; }
+  .btn-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 16px; }
+</style>
+</head>
+<body>
+<header class="nav">
+  <div class="wrap nav-row">
+    <a class="brand" href="/"><img src="/mark.svg" alt="">cardafin</a>
+    <nav class="nav-links" aria-label="Main"><a href="/profile">Profile</a><a href="/wallets" aria-current="page">Wallets</a><a href="/explorer">Explorer</a><a href="/help">Help</a></nav>
+    <div class="nav-actions" data-nav-actions>
+      <a class="btn btn-quiet" href="/signin" data-signed-out>Sign in</a>
+      <a class="btn btn-primary" href="/signin" data-signed-out>Create profile</a>
+      <a class="me-chip" href="/profile" data-signed-in hidden><span class="avatar sm" data-me-initial>·</span><span data-me-name>Your profile</span></a>
+    </div>
+  </div>
+</header>
+
+<main class="wrap page" id="main" hidden>
+  <a class="crumb" href="/wallets">← Wallets</a>
+
+  <div class="page-head">
+    <div class="head">
+      <span class="wallet-mark" id="wallet-ic">W</span>
+      <div>
+        <div class="title">
+          <h1 class="page-title" id="wallet-name">Wallet</h1>
+          <button class="btn btn-quiet btn-sm" type="button" id="rename">Rename</button>
+        </div>
+        <form class="rename" id="rename-form" hidden>
+          <input class="input" id="rename-input" maxlength="40" aria-label="Wallet name">
+          <button class="btn btn-primary btn-sm" type="submit">Save</button>
+          <button class="btn btn-quiet btn-sm" type="button" id="rename-cancel">Cancel</button>
+        </form>
+        <p id="wallet-meta"></p>
+        <div class="kinds" id="kinds" aria-label="Kind of wallet" data-advanced></div>
+      </div>
+    </div>
+    <label class="mode" title="Paths, tracking numbers and keys. Remembered for this wallet.">Advanced <input type="checkbox" id="advanced"></label>
+  </div>
+
+  <div id="simple-view" hidden>
+    <div class="notice good" id="s-found" hidden><div id="s-found-text"></div></div>
+    <div class="layout">
+      <section class="card flush main-col" style="display:block">
+        <div class="card-head">
+          <h2>Assets</h2>
+          <div class="actions">
+            <a class="btn btn-primary btn-sm" href="/send" id="s-send-btn">Send</a>
+            <button class="btn btn-ghost btn-sm" type="button" id="s-receive-btn">Receive</button>
+            <button class="btn btn-ghost btn-sm" type="button" id="s-add-btn">Add accounts</button>
+          </div>
+        </div>
+        <div id="s-totals"></div>
+        <p class="foot" id="s-watching" hidden></p>
+      </section>
+      <div class="side">
+        <section class="card">
+          <div class="card-head"><h2>Staking</h2><a class="help-link" href="/help#staking">How staking works</a></div>
+          <div class="s-stake" id="s-stake"></div>
+        </section>
+      </div>
+    </div>
+    <section class="card" id="s-receive" hidden>
+      <div class="card-head"><h2>Receive</h2><a class="help-link" href="/help#privacy">Why not just an address?</a></div>
+      <div id="s-receive-body"></div>
+    </section>
+    <section class="card flush">
+      <div class="card-head"><h2>Accounts</h2><a class="help-link" href="/help#tree">What is an account?</a></div>
+      <div id="s-accounts"></div>
+    </section>
+    <div class="links"><a href="/tracked">Every tracked address</a><a href="/help#balance">How your balance adds up</a></div>
+  </div>
+
+  <section class="card flush" data-advanced>
+    <div class="card-head"><h2>Assets</h2></div>
+    <div id="totals"></div>
+    <p class="foot" id="watching-note" hidden></p>
+  </section>
+
+  <nav class="tabs" id="tabs" aria-label="Stake accounts" data-advanced></nav>
+
+  <section class="card panel" id="add-account" hidden>
+    <div class="card-head" style="margin:0"><h2>Add accounts</h2></div>
+    <div class="add-grid">
+      <div>
+        <b>From the wallet</b>
+        <p class="hint">It shares every account it has. A wallet on another recovery phrase becomes its own wallet here.</p>
+        <div class="wallet-list" id="add-list"></div>
+      </div>
+      <div>
+        <b>Prove a watch-only account</b>
+        <p class="hint">Switch your wallet to it, then press Prove it's yours on it. One signature, nothing moves.</p>
+      </div>
+    </div>
+    <p class="error-text" id="add-error" role="alert"></p>
+  </section>
+
+  <section class="card" id="available-view" hidden>
+    <div class="card-head"><div><h2 id="available-title">Available</h2><p>Shared by your wallet, unused so far.</p></div></div>
+    <div class="kv"><div><span>Stake address</span><span class="mono" id="available-stake"></span></div></div>
+    <div class="btn-row"><button class="btn btn-primary" type="button" id="activate">Add this account</button></div>
+  </section>
+
+  <div class="layout" id="account-view">
+    <div class="main-col">
+      <section class="card flush">
+        <div class="card-head">
+          <div><h2>Addresses</h2><p id="addr-intro"></p><a class="help-link" id="chain-help" href="/help#addresses">What are these?</a></div>
+          <div class="seg" id="chains">
+            <button type="button" data-chain="external" class="on">Receive</button>
+            <button type="button" data-chain="internal">Change</button>
+            <button type="button" data-chain="enterprise">Enterprise</button>
+            <button type="button" data-chain="enterpriseInternal">Ent. change</button>
+          </div>
+        </div>
+        <div class="notice warn" id="no-key" hidden>
+          <div><b>Only the stake address is known.</b> No enterprise addresses, no paths. Share the account key (it cannot spend).
+            <div style="margin-top:10px" class="row-inline"><button class="btn btn-primary btn-sm" type="button" id="share-key">Share from the wallet</button><button class="btn btn-ghost btn-sm" type="button" id="paste-instead">Paste the key</button> <span class="error-text" id="share-error"></span></div>
+            <form class="row-inline" id="paste-own" hidden style="margin-top:10px"><textarea class="input keybox" id="own-key" spellcheck="false" autocomplete="off" placeholder="acct_xvk1…" aria-label="Account key" style="flex:1;min-width:220px"></textarea><button class="btn btn-primary btn-sm" type="submit">Add key</button></form>
+          </div>
+        </div>
+        <div id="chain-view">
+          <div class="track" id="track">
+            <div class="track-row">
+              <span class="label">Track</span>
+              <div class="seg" id="presets"></div>
+              <input class="input count" id="count" type="number" min="0" max="100" step="1" aria-label="Your own number">
+              <button class="btn btn-ghost btn-sm" type="button" id="apply-count">Set</button>
+              <span class="faint" style="font-size:13px">max <span id="track-max">100</span></span>
+              <span style="flex:1"></span>
+              <button class="btn btn-quiet btn-sm" type="button" id="hide-unused">Hide unused</button>
+            </div>
+            <div class="why" id="track-why"></div>
+            <div class="raise" id="track-raise" hidden></div>
+          </div>
+          <div class="scan" id="scan"></div>
+          <div class="addr-table table-box">
+            <table class="data">
+              <thead><tr><th>#</th><th>Path</th><th>Address</th><th>Status</th><th class="amt">ADA</th><th class="amt">Assets</th></tr></thead>
+              <tbody id="rows"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section class="card flush" id="found-card" hidden>
+        <div class="card-head"><div><h2>Found outside what you track</h2><p>Used addresses past your tracking number. They count in every total.</p></div><a class="help-link" href="/help#twenty">Why wallets stop looking</a></div>
+        <div class="found" id="found"></div>
+      </section>
+    </div>
+
+    <div class="side">
+      <section class="card">
+        <div class="card-head"><div><h2>Staking</h2><p id="stake-path"></p></div><span class="tag" id="stake-state"></span></div>
+        <div class="pool-box" id="pool-box"></div>
+        <div class="kv" style="margin-top:16px">
+          <div><span>Stake address</span><span class="mono" id="stake-address"></span></div>
+          <div><span>Rewards</span><span id="rewards"></span></div>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-primary btn-sm" type="button" id="change-pool">Change pool</button>
+          <button class="btn btn-quiet btn-sm" type="button" id="stop-staking">Stop delegating</button>
+        </div>
+        <div id="pool-picker" hidden>
+          <p class="hint" style="margin-top:14px">Pick a pool. Your wallet signs to approve it.</p>
+          <div class="pools" id="pools"></div>
+          <p class="error-text" id="pool-error" role="alert"></p>
+        </div>
+        <div class="links" style="margin-top:8px"><a href="/help#staking">How staking works</a><a href="/help#stake">What is a stake address?</a></div>
+      </section>
+
+      <section class="card keyd" id="key-card">
+        <div class="card-head"><div><h2>Key details</h2><p>Public. None of it can spend.</p></div><span class="tag" id="access-tag"></span></div>
+        <div class="kv" id="key-kv"></div>
+        <div class="notes" id="key-notes"></div>
+        <div class="row-inline" style="margin-top:14px" id="key-actions"></div>
+      </section>
+
+      <section class="card flush">
+        <div class="card-head"><h2>This account holds</h2></div>
+        <div id="account-totals"></div>
+      </section>
+
+      <section class="card">
+        <div class="card-head"><div><h2>Remove</h2><p id="remove-text">Nothing on chain changes.</p></div></div>
+        <div id="remove-box"><button class="btn btn-danger btn-sm" type="button" id="remove">Remove this account</button></div>
+      </section>
+    </div>
+  </div>
+</main>
+<div class="toast" id="toast" role="status"></div>
+<script type="module" src="/manage.mjs"></script>
+<script type="module" src="/nav.mjs"></script>
+</body>
+</html>

@@ -1,0 +1,38 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- Copyright 2026 Ajay George -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cardafin Wallet</title>
+  <link rel="icon" href="mark.svg">
+  <link rel="stylesheet" href="kit.css">
+  <link rel="stylesheet" href="app.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <div class="app">
+    <aside class="side">
+      <a class="side-brand" href="#/portfolio"><img src="mark.svg" alt="" width="28" height="28"><span>Cardafin Wallet</span></a>
+
+      <section class="side-wallets" aria-labelledby="wallets-label">
+        <span class="side-label" id="wallets-label">Wallets</span>
+        <div class="side-wallet-list" id="wallet-list"></div>
+        <a class="side-add" href="welcome.html" target="_blank" rel="noopener">+ Add a wallet</a>
+      </section>
+
+      <nav class="side-nav" id="nav" aria-label="Wallet"></nav>
+
+      <div class="side-foot">
+        <button class="btn btn-ghost btn-sm" id="lock" type="button" hidden>Lock</button>
+      </div>
+    </aside>
+
+    <main class="main" id="main" tabindex="-1">
+      <header class="head" id="head" hidden></header>
+      <div class="content" id="content" aria-live="polite"></div>
+    </main>
+  </div>
+</body>
+</html>

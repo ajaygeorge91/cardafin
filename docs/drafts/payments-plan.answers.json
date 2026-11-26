@@ -1,0 +1,30 @@
+{
+  "draftId": "payments-plan",
+  "savedAt": "2026-11-20T22:36:34.211Z",
+  "answers": {
+    "receive-default": {
+      "choice": "inbox"
+    },
+    "inbox-rotation": {
+      "choice": "on-demand"
+    },
+    "harvest": {
+      "choice": "all-five"
+    },
+    "pay-from": {
+      "choice": "chosen-warn"
+    },
+    "email-unknown": {
+      "choice": "invite-finish"
+    },
+    "discovery": {
+      "choice": "both-default"
+    },
+    "tokens": {
+      "choice": "multi"
+    },
+    "note": {
+      "choice": "off-chain"
+    }
+  }
+}

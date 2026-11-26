@@ -83,6 +83,7 @@ export function createMemoryApp(
     mainnetConfirmed: isMainnet(network),
     httpPort: 8787,
     apiKeys: [],
+    secureCookies: false,
   };
 
   const ledger = new MemoryLedger(network, {

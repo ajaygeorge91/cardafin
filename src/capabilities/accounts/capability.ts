@@ -1,19 +1,17 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 Ajay George
 
-// accounts: see README.md for the brief. Not written yet — every route below
-// answers 501 until it is.
+// accounts: wallet management — wallets and their stake accounts, every
+// address by derivation path, gap-limit discovery, delegation, portfolio.
+// See README.md.
 
-import type { CapabilityModule, CapabilityRoute } from "../types.ts";
-import { notBuilt } from "../stub.ts";
-
-const routes: readonly CapabilityRoute[] = [
-  { method: "GET", path: "/accounts/addresses", handler: () => notBuilt("accounts", "address enumeration") },
-  { method: "GET", path: "/accounts/portfolio", handler: () => notBuilt("accounts", "portfolio aggregation") },
-];
+import type { CapabilityModule } from "../types.ts";
+import { ACCOUNTS_MIGRATIONS } from "./migrations.ts";
+import { accountsRoutes } from "./routes.ts";
 
 export const accountsCapability: CapabilityModule = {
   name: "accounts",
-  summary: "Address derivation, gap-limit discovery and portfolio aggregation.",
-  routes: () => routes,
+  summary: "Wallet management: stake accounts, addresses by derivation path, gap-limit discovery, delegation and portfolio.",
+  routes: (ctx) => accountsRoutes(ctx),
+  migrations: ACCOUNTS_MIGRATIONS,
 };

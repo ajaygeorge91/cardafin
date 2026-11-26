@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1456f0">
+<title>Make a token · cardafin</title>
+<link rel="icon" href="/mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/site.css">
+<style>
+  main.page { display: grid; gap: 24px; }
+  .page-head { margin-bottom: 0; }
+  .page-head > div { min-width: 0; }
+  .create { max-width: 720px; width: 100%; }
+  .create .card-head { margin-bottom: 20px; align-items: center; }
+  .form { display: grid; gap: 18px; }
+  .grid3 { display: grid; grid-template-columns: 1.4fr .8fr .8fr; gap: 12px; align-items: start; }
+  @media (max-width: 560px) { .grid3 { grid-template-columns: 1fr; } }
+  .form label.field > span:first-child { font-size: 14px; font-weight: 600; }
+  .form .optional { font-weight: 400; color: var(--muted); }
+  .error-text:empty { display: none; }
+  textarea.input { min-height: 80px; resize: vertical; }
+
+  /* token / NFT: a segmented control */
+  .seg { display: inline-flex; padding: 3px; border-radius: 10px; background: var(--page); border: 1px solid var(--line); }
+  .seg button { min-height: 38px; padding: 0 18px; border: 0; border-radius: 7px; background: none; color: var(--muted); font-size: 14px; font-weight: 600; }
+  .seg button.on { background: var(--surface); color: var(--blue-ink); box-shadow: 0 0 0 1px var(--line-2), var(--shadow); }
+
+  /* supply: radio cards */
+  .choice { display: grid; gap: 8px; border: 0; padding: 0; margin: 0; min-width: 0; }
+  .choice legend { font-size: 14px; font-weight: 600; padding: 0; margin-bottom: 6px; }
+  .opt { display: grid; grid-template-columns: 20px 1fr; gap: 10px; align-items: start; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--line-2); background: var(--surface); cursor: pointer; font-size: 14px; color: var(--muted); }
+  .opt:has(input:checked) { border-color: var(--blue); background: var(--tint); }
+  .opt input { accent-color: var(--blue); width: 16px; height: 16px; margin: 3px 0 0; }
+  .opt b { display: block; color: var(--text); font-weight: 600; }
+  .opt .when { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; }
+  .opt .when .input { min-height: 44px; font-size: 15px; flex: 0 1 240px; width: 240px; min-width: 0; }
+
+  /* review */
+  .review { display: grid; gap: 18px; }
+  .big { display: flex; gap: 14px; align-items: center; }
+  .big .asset-mark { width: 56px; height: 56px; font-size: 18px; }
+  .big b { font-size: 20px; display: block; }
+  .lines { display: grid; border: 1px solid var(--line); border-radius: 10px; }
+  .lines > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; padding: 10px 14px; border-top: 1px solid var(--line); font-size: 14px; }
+  .lines > div:first-child { border-top: 0; }
+  .lines span:first-child { color: var(--muted); }
+  .lines span:last-child { text-align: right; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; min-width: 0; }
+
+  /* done */
+  .done { display: grid; gap: 12px; }
+  .done code { font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
+
+  /* the tokens you made */
+  .card.flush { padding: 0; overflow: hidden; }
+  .card.flush > .card-head { padding: 20px 24px 14px; }
+  .card.flush > .empty, .card.flush > .error-text { padding: 0 24px 20px; margin: 0; }
+  .empty { color: var(--muted); font-size: 14px; }
+  #mine > p { padding: 0 24px 20px; margin: 0; }
+  table.data td small { display: block; color: var(--faint); font-size: 13px; }
+  table.data td small.mono { font-family: var(--mono); font-size: 12px; max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tok-name { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .tok-acts { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; min-width: 260px; }
+  .tok-acts .input { min-height: 44px; width: 120px; font-size: 15px; }
+  .tok-acts .btn { min-height: 44px; }
+  .tok-acts .status { flex-basis: 100%; font-size: 13px; color: var(--muted); }
+  .tok-acts .status:empty { display: none; }
+</style>
+</head>
+<body>
+<header class="nav">
+  <div class="wrap nav-row">
+    <a class="brand" href="/"><img src="/mark.svg" alt="">cardafin</a>
+    <nav class="nav-links" aria-label="Main"><a href="/profile">Profile</a><a href="/wallets" aria-current="page">Wallets</a><a href="/explorer">Explorer</a><a href="/help">Help</a></nav>
+    <div class="nav-actions" data-nav-actions>
+      <a class="btn btn-quiet" href="/signin" data-signed-out>Sign in</a>
+      <a class="btn btn-primary" href="/signin" data-signed-out>Create profile</a>
+      <a class="me-chip" href="/profile" data-signed-in hidden><span class="avatar sm" data-me-initial>·</span><span data-me-name>Your profile</span></a>
+    </div>
+  </div>
+</header>
+
+<main class="wrap page" id="main" hidden>
+  <div>
+    <a class="crumb" href="/wallets">← Wallets</a>
+    <div class="page-head">
+      <div>
+        <h1 class="page-title">Make a token</h1>
+        <p>Minted from your own wallet, under a policy only your key can use.</p>
+      </div>
+    </div>
+  </div>
+
+  <section class="card create" id="create-card">
+    <div class="card-head"><h2>New</h2><div class="seg" role="tablist" id="kind-tabs"><button type="button" role="tab" data-kind="token" class="on">Token</button><button type="button" role="tab" data-kind="nft">NFT</button></div></div>
+    <form class="form" id="form" novalidate>
+      <label class="field"><span>Account</span><select class="input" id="from"></select><span class="hint" id="from-hint">Its wallet signs. The new tokens land here.</span></label>
+      <div id="sign-status" style="margin-top:-10px"></div>
+      <div class="grid3" data-token>
+        <label class="field"><span>Name</span><input class="input" id="name" maxlength="32" placeholder="Grace Coin" autocomplete="off"><span class="hint">Up to 32 characters.</span></label>
+        <label class="field"><span>Ticker</span><input class="input" id="ticker" maxlength="9" placeholder="GRC" autocomplete="off"></label>
+        <label class="field"><span>Decimals</span><input class="input" id="decimals" type="number" min="0" max="12" value="0"></label>
+      </div>
+      <div data-nft hidden>
+        <label class="field"><span>Name</span><input class="input" id="nft-name" maxlength="32" placeholder="Grace Art 01" autocomplete="off"><span class="hint">Up to 32 characters. There will only ever be one.</span></label>
+      </div>
+      <label class="field" data-token><span>Amount</span><input class="input" id="amount" inputmode="decimal" placeholder="1000000" autocomplete="off"><span class="hint" id="amount-hint">Whole tokens only.</span></label>
+      <label class="field"><span>Description <span class="optional">(optional)</span></span><textarea class="input" id="description" maxlength="300"></textarea><span class="hint">Stored on chain, public.</span></label>
+      <label class="field" data-nft hidden><span>Picture <span class="optional">(optional)</span></span><input class="input" id="image" placeholder="ipfs://…" autocomplete="off"><span class="hint">An https:// or ipfs:// link. Without one, cardafin draws one.</span></label>
+      <fieldset class="choice" data-token id="supply">
+        <legend>Supply</legend>
+        <label class="opt"><input type="radio" name="lock" value="open" checked><span><b>Open</b>Mint more or burn any time.</span></label>
+        <label class="opt"><input type="radio" name="lock" value="fixed"><span><b>Fixed</b>Nobody can mint or burn after a time you choose.<span class="when">Locks on <input class="input" type="datetime-local" id="lock-at" aria-label="Locks on"></span></span></label>
+      </fieldset>
+      <p class="hint" data-nft hidden>An NFT's policy locks an hour after it is made.</p>
+      <div><button class="btn btn-primary" type="submit" id="review-btn">Review</button></div>
+      <p class="error-text" id="form-error" role="alert"></p>
+    </form>
+    <div class="review" id="review" hidden>
+      <div class="big"><span class="asset-mark" id="r-pic"></span><div><b id="r-title"></b><span class="muted" id="r-sub"></span></div></div>
+      <div class="lines" id="r-lines"></div>
+      <p class="hint" id="r-note"></p>
+      <div class="actions"><button class="btn btn-primary" type="button" id="sign">Sign in your wallet</button><button class="btn btn-ghost" type="button" id="back">Back</button></div>
+      <p class="error-text" id="sign-error" role="alert"></p>
+      <div id="r-elsewhere"></div>
+    </div>
+    <div class="done" id="done" hidden>
+      <div class="notice good"><div><b id="done-title">Made</b> <span id="done-text"></span></div></div>
+      <code id="done-tx"></code>
+      <div class="actions"><button class="btn btn-primary" type="button" id="again">Make another</button><a class="btn btn-ghost" id="done-explorer" href="/explorer">See it in the explorer</a></div>
+    </div>
+  </section>
+
+  <section class="card flush">
+    <div class="card-head"><div><h2>Tokens you made</h2><p>Mint more or burn while the policy is open.</p></div></div>
+    <div id="mine"></div>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="wrap">
+    <span>cardafin · open source, Apache 2.0</span>
+    <nav aria-label="Footer"><a href="/build">How it's built</a><a href="/help">Help</a><a href="/explorer">Explorer</a></nav>
+  </div>
+</footer>
+<div class="toast" id="toast" role="status"></div>
+<script type="module" src="/nav.mjs"></script>
+<script type="module" src="/tokens.mjs"></script>
+</body>
+</html>

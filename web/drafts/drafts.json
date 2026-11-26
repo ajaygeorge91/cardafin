@@ -1,0 +1,138 @@
+[
+  {
+    "id": "local-plan",
+    "title": "cardafin-local",
+    "subtitle": "Run cardafin on your own computer — every choice one click away",
+    "summary": "cardafin-local: start it, and its first screen asks where to read the chain — paste a Blockfrost key, use Koios, download and run a node (Mithril fast start), add full history (db-sync), or just try the test network. Packaged as one executable with Docker optional, or docker compose with profiles, a desktop app, or home-server app stores. SQLite by default; localhost only; what must change in the code.",
+    "updated": "2026-11-21",
+    "status": "Draft · needs decisions",
+    "decisions": 8,
+    "tags": [
+      "local-first",
+      "self-hosting",
+      "docker",
+      "packaging"
+    ]
+  },
+  {
+    "id": "tokens-plan",
+    "title": "Your own tokens",
+    "subtitle": "Make, mint more and burn tokens and NFTs — from your own wallet",
+    "summary": "Built: tokens and NFTs minted from your wallet under a policy locked to your key, open or fixed supply, mint more, burn, CIP-25 names and pictures. Open: token registry (CIP-26), CIP-68, where pictures live, airdrops to @usernames, the NFT lock.",
+    "updated": "2026-11-21",
+    "status": "First version built · decisions open",
+    "decisions": 6,
+    "tags": [
+      "tokens",
+      "nft",
+      "minting",
+      "assets"
+    ]
+  },
+  {
+    "id": "identity-token",
+    "title": "Your username as an NFT",
+    "subtitle": "A username anyone can check on chain — the latest issued token wins",
+    "summary": "Every profile gets an NFT carrying its username, under one cardafin policy; for a username, the latest issued token is the right one. Why it matters for self-hosting, what it costs, batching to cut the cost, where the token sits, and what it must never reveal.",
+    "updated": "2026-11-21",
+    "status": "Idea · needs decisions",
+    "decisions": 6,
+    "tags": [
+      "identity",
+      "nft",
+      "usernames",
+      "self-hosting"
+    ]
+  },
+  {
+    "id": "costs-plan",
+    "title": "Keeping costs low",
+    "subtitle": "What cardafin spends money on, and the cheapest honest way to run it",
+    "summary": "Where the money goes — reading the chain, transaction fees, the ada that travels with tokens, email, hosting. Blockfrost and Koios against running node + Ogmios + Kupo (or db-sync, Oura, Dolos); caching by block; batching; a rough break-even.",
+    "updated": "2026-11-21",
+    "status": "Notes · needs decisions",
+    "decisions": 4,
+    "tags": [
+      "costs",
+      "infrastructure",
+      "indexers",
+      "blockfrost"
+    ]
+  },
+  {
+    "id": "hosting-plan",
+    "title": "Run it yourself",
+    "subtitle": "Self-hosted, partly cloud, or hosted — the same cardafin",
+    "summary": "Three ways to run cardafin: everything local (app, Postgres, node, Ogmios, Kupo), partly cloud (your app and database, Blockfrost or Koios for the chain), or hosted. What has to change first, what it needs, and finding people like WhatsApp does — by an email or number you already know.",
+    "updated": "2026-11-21",
+    "status": "Notes · needs decisions",
+    "decisions": 6,
+    "tags": [
+      "self-hosting",
+      "infrastructure",
+      "privacy",
+      "contacts"
+    ]
+  },
+  {
+    "id": "payments-plan",
+    "title": "Sending money",
+    "subtitle": "Pay a person by username or email — privately, with any tokens",
+    "summary": "Send to @username, email, address or $handle; ada, tokens and NFTs in one payment; where payments land (open, an inbox account, or one-time addresses); stopping bots from harvesting addresses; paying without showing your savings; paying only people on cardafin (invitations removed 21 Nov); honest limits.",
+    "updated": "2026-11-20",
+    "status": "Decided · built · invitations removed",
+    "decisions": 8,
+    "tags": [
+      "payments",
+      "privacy",
+      "tokens",
+      "email"
+    ]
+  },
+  {
+    "id": "wallets-next",
+    "title": "Wallets for everyone",
+    "subtitle": "Simple like a bank, deep for experts — and only what is certain",
+    "summary": "How far to look, answered (per account; only enterprise addresses cost); automatic for everyone and numbers up to 100 for experts; Simple and Advanced modes with bank words; only proven accounts counted, nothing grouped by hand; what is still to build.",
+    "updated": "2026-11-20",
+    "status": "Decided · built",
+    "decisions": 7,
+    "tags": [
+      "accounts",
+      "tracking",
+      "simple mode",
+      "proof"
+    ]
+  },
+  {
+    "id": "wallets-plan",
+    "title": "Wallets, keys & tracking",
+    "subtitle": "Many keys per person, account keys with less friction, tracking you can see",
+    "summary": "Every stake account its own entry under the wallet it came from; why there is no wallet-level public key; four ways to get account keys (and the one we refuse); lookup counts instead of deep scan; the full list of tracked addresses; key details.",
+    "updated": "2026-11-20",
+    "status": "Decided · built",
+    "decisions": 7,
+    "tags": [
+      "accounts",
+      "test-wallet",
+      "keys",
+      "tracking"
+    ]
+  },
+  {
+    "id": "profile-plan",
+    "title": "Profiles",
+    "subtitle": "Email first, wallets linked, a username you can carry on chain",
+    "summary": "A profile is a person: created with an email, found by a username, signed in to with email, wallets or Google. The profile page shows everything the linked wallets hold, and a username can become a free identity NFT.",
+    "updated": "2026-11-20",
+    "status": "Decided · profile built",
+    "decisions": 5,
+    "tags": [
+      "sessions",
+      "profiles",
+      "accounts",
+      "handles",
+      "database"
+    ]
+  }
+]

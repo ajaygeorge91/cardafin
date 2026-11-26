@@ -9,22 +9,32 @@
     "node": ">=22.12"
   },
   "scripts": {
-    "test": "node --experimental-strip-types --test 'src/**/*.test.ts' 'web/**/*.test.mjs'",
+    "test": "node --experimental-strip-types --disable-warning=ExperimentalWarning --test 'src/**/*.test.ts' 'web/**/*.test.mjs' 'test-wallet/**/*.test.mjs' 'extension/**/*.test.mjs'",
+    "test:postgres": "node scripts/with-postgres.mjs node --experimental-strip-types --disable-warning=ExperimentalWarning --test 'src/**/*.pg-test.ts'",
+    "test:interop": "node --experimental-strip-types --test 'interop/*.interop.mjs'",
+    "test:e2e": "node --experimental-strip-types --test --test-concurrency=1 'e2e/*.e2e.mjs'",
+    "smoke:serve": "node scripts/with-postgres.mjs node scripts/smoke-serve.mjs",
     "typecheck": "tsc -p tsconfig.json",
     "check": "npm run typecheck && npm test",
     "cli": "node --experimental-strip-types --env-file-if-exists=.env src/cli.ts",
-    "serve": "node --experimental-strip-types --env-file-if-exists=.env src/http/server.ts",
-    "console": "node --experimental-strip-types --env-file-if-exists=.env src/http/dev-server.ts",
-    "console:probe": "node --experimental-strip-types src/http/probe.ts",
+    "serve": "node --experimental-strip-types --disable-warning=ExperimentalWarning --env-file-if-exists=.env src/http/server.ts",
+    "console": "node --experimental-strip-types --disable-warning=ExperimentalWarning --env-file-if-exists=.env src/http/dev-server.ts",
+    "console:probe": "node --experimental-strip-types --disable-warning=ExperimentalWarning src/http/probe.ts",
     "freeze": "node scripts/freeze-ports.mjs",
+    "wallet:install": "node scripts/install-test-wallet.mjs",
+    "testnet:link": "node scripts/link-test-wallets.mjs",
     "new-capability": "node scripts/new-capability.mjs"
   },
   "dependencies": {
+    "@blockfrost/blockfrost-js": "6.2.0",
     "@lucid-evolution/lucid": "0.8.9",
-    "@blockfrost/blockfrost-js": "6.2.0"
+    "nodemailer": "8.0.11",
+    "pg": "8.23.1"
   },
   "devDependencies": {
-    "typescript": "5.9.3",
-    "@types/node": "22.20.5"
+    "@types/node": "22.20.5",
+    "@types/nodemailer": "8.0.2",
+    "@types/pg": "8.23.1",
+    "typescript": "5.9.3"
   }
 }

@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Test network · cardafin</title>
+<link rel="icon" href="/mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/site.css">
+<style>
+  .page-title .tag { margin-left: 8px; vertical-align: middle; }
+  main { padding: 36px 0 90px; display: grid; gap: 28px; grid-template-columns: minmax(0, 1fr); }
+  main > * { min-width: 0; }
+  .grid2 { display: grid; grid-template-columns: 1.1fr .9fr; gap: 18px; align-items: start; }
+  .grid2 > * { min-width: 0; }
+  @media (max-width: 1000px) { .grid2 { grid-template-columns: 1fr; } }
+  .stats { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; }
+  @media (max-width: 900px) { .stats { grid-template-columns: repeat(3, 1fr); } }
+  @media (max-width: 560px) { .stats { grid-template-columns: repeat(2, 1fr); } .stat b { font-size: 18px; } .form-row { grid-template-columns: 1fr 1fr; } .form-row.three { grid-template-columns: 1fr; } }
+  .stat { padding: 14px 16px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); }
+  .stat b { display: block; font-size: 22px; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+  .stat span { font-size: 13px; color: var(--muted); }
+  .stat.epoch { border-color: var(--blue); background: var(--blue-bg); }
+  .stat.epoch b { color: var(--blue-ink); }
+  h2.section { font-size: 20px; font-weight: 600; }
+  .section-sub { color: var(--muted); font-size: 14px; margin-top: 2px; max-width: 80ch; }
+  .card.flush { padding: 0; overflow: hidden; }
+  .card.flush > .card-top { padding: 20px 24px 14px; }
+  .card.flush table.data th:first-child, .card.flush table.data td:first-child { padding-left: 24px; }
+  table.data td small { display: block; color: var(--muted); font-size: 12px; }
+  table.data td.mono, table.data .mono { font-family: var(--mono); font-size: 12px; }
+  #wallets table.data td:first-child { white-space: nowrap; }
+  table.data td.r { white-space: nowrap; }
+  table.data td.nw { white-space: nowrap; }
+  table.data tr.sub td { background: var(--page); padding: 0; }
+  table.data tr.sub:hover { background: none; }
+  table.data tr.user a { font-weight: 600; }
+  table.data tr.user a:hover { color: var(--blue); }
+  .tdesc { max-width: 38ch; white-space: normal; }
+  .chips { display: flex; flex-wrap: wrap; gap: 5px; }
+  .chip { display: inline-flex; gap: 6px; align-items: center; font-size: 12px; padding: 2px 9px; border-radius: 999px; background: var(--tint); border: 1px solid var(--line); white-space: nowrap; }
+  .chip b { font-variant-numeric: tabular-nums; font-weight: 600; }
+  .keycell { display: flex; gap: 6px; align-items: center; min-width: 0; }
+  .keycell .mono { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 64px; color: var(--faint); }
+  .form { display: grid; gap: 12px; margin-top: 14px; }
+  .txs { margin-top: 12px; }
+  .form-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+  .form-row.two { grid-template-columns: 1fr 1fr; }
+  .form-row.three { grid-template-columns: 1fr 1fr 1fr; }
+  .form label { font-size: 12px; font-weight: 600; color: var(--muted); display: grid; gap: 5px; }
+  select.input { padding: 0 10px; }
+  .input.sm { min-height: 40px; font-size: 14px; }
+  .result { font-size: 13px; color: var(--text); padding: 10px 12px; border-radius: 8px; background: var(--page); border: 1px solid var(--line); font-family: var(--mono); overflow-wrap: anywhere; white-space: pre-wrap; }
+  .bar { height: 7px; border-radius: 99px; background: var(--line); width: 110px; overflow: hidden; display: inline-block; vertical-align: middle; margin-right: 6px; }
+  .bar i { display: block; height: 100%; background: var(--blue); }
+  .bar.over i { background: var(--red); }
+  .notes { display: grid; gap: 8px; }
+  .note-row { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; padding: 10px 12px; border-radius: 8px; background: var(--amber-bg); border: 1px solid #fedf89; font-size: 14px; }
+  .note-row code { color: var(--amber); }
+  .how { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+  .how div { padding: 14px 16px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--muted); font-size: 14px; }
+  .how b { display: block; color: var(--text); margin-bottom: 4px; font-weight: 600; }
+  .txs { display: grid; gap: 8px; }
+  .tx-row { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; padding: 12px 14px; border-radius: 10px; background: var(--page); border: 1px solid var(--line); font-size: 13px; }
+  .tx-row code { font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
+  .tx-row .outs { grid-column: 1 / -1; display: grid; gap: 4px; }
+  .tx-row .outs div { display: flex; justify-content: space-between; gap: 10px; }
+  .tx-row:hover { border-color: var(--blue); }
+</style>
+</head>
+<body>
+<header class="nav">
+  <div class="wrap nav-row">
+    <a class="brand" href="/"><img src="/mark.svg" alt="">cardafin</a>
+    <nav class="nav-links" aria-label="Main"><a href="/profile">Profile</a><a href="/wallets">Wallets</a><a href="/explorer">Explorer</a><a href="/help">Help</a></nav>
+    <div class="nav-actions" data-nav-actions>
+      <a class="btn btn-quiet" href="/signin" data-signed-out>Sign in</a>
+      <a class="btn btn-primary" href="/signin" data-signed-out>Create profile</a>
+      <a class="me-chip" href="/profile" data-signed-in hidden><span class="avatar sm" data-me-initial>·</span><span data-me-name>Your profile</span></a>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="page-head" style="margin:0">
+    <div>
+      <h1 class="page-title">Test network <span class="tag amber">Development only</span></h1>
+      <p>In memory; nothing reaches a real chain. Every transaction is in the <a href="/explorer" style="color:var(--blue);font-weight:600">explorer</a>.</p>
+    </div>
+    <div class="actions">
+      <button class="btn btn-primary" type="button" id="next-epoch">Next epoch</button>
+      <button class="btn btn-ghost" type="button" id="reset">Reset network</button>
+    </div>
+  </div>
+
+  <div class="stats" id="stats"></div>
+
+  <section class="card flush">
+    <div class="card-top">
+      <h2 class="section">Users</h2>
+      <p class="section-sub">Every profile on this console, with its emails (only this page lists them).</p>
+    </div>
+    <div class="table-box" id="users"></div>
+  </section>
+
+  <section class="card flush">
+    <div class="card-top">
+      <h2 class="section">Test wallets</h2>
+      <p class="section-sub">Public side only; the recovery phrases stay in the extension. Copy an account key (<code>acct_xvk1…</code>) and paste it on a profile to watch that account.</p>
+    </div>
+    <div class="table-box" id="wallets"></div>
+  </section>
+
+  <section class="grid2">
+    <div class="card">
+      <h2 class="section">Send funds</h2>
+      <p class="section-sub">To any address of any test wallet, by derivation path — or paste an address.</p>
+      <form class="form" id="fund-form">
+        <div class="form-row">
+          <label>Wallet<select class="input sm" id="f-wallet"></select></label>
+          <label>Account<input class="input sm" id="f-account" type="number" min="0" max="3" value="0"></label>
+          <label>Kind<select class="input sm" id="f-kind"><option value="base">Base</option><option value="enterprise">Enterprise</option></select></label>
+          <label>Chain<select class="input sm" id="f-role"><option value="external">Receive (0)</option><option value="internal">Change (1)</option></select></label>
+          <label>Index<input class="input sm" id="f-index" type="number" min="0" max="1000" value="0"></label>
+        </div>
+        <label>…or an address<input class="input sm mono" id="f-address" placeholder="addr_test1… (leave empty to use the path above)"></label>
+        <div class="form-row three">
+          <label>ADA<input class="input sm" id="f-ada" type="number" min="0" step="0.000001" value="25"></label>
+          <label>Token<select class="input sm" id="f-token"><option value="">None</option></select></label>
+          <label>Token amount<input class="input sm" id="f-qty" type="number" min="0" value="100"></label>
+        </div>
+        <label style="display:flex;gap:8px;align-items:center;font-size:14px;color:var(--text);font-weight:500"><input type="checkbox" id="f-nft"> Also mint a fresh test NFT to it</label>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn btn-primary btn-sm" type="submit">Send</button>
+          <button class="btn btn-danger btn-sm" type="button" id="empty">Empty this address</button>
+        </div>
+        <div class="result" id="fund-result" hidden></div>
+      </form>
+    </div>
+    <div class="card">
+      <h2 class="section">Delegate</h2>
+      <p class="section-sub">Harness power: no signature. On the profile side, the stake key has to sign.</p>
+      <form class="form" id="delegate-form">
+        <div class="form-row three">
+          <label>Wallet<select class="input sm" id="d-wallet"></select></label>
+          <label>Account<input class="input sm" id="d-account" type="number" min="0" max="3" value="0"></label>
+          <label>Pool<select class="input sm" id="d-pool"></select></label>
+        </div>
+        <button class="btn btn-primary btn-sm" type="submit">Apply</button>
+        <div class="result" id="delegate-result" hidden></div>
+      </form>
+      <h2 class="section" style="margin-top:24px">Hidden on purpose</h2>
+      <p class="section-sub">What wallet management has to find.</p>
+      <div class="notes" id="notes" style="margin-top:12px"></div>
+    </div>
+  </section>
+
+  <section class="grid2">
+    <div class="card">
+      <h2 class="section">Mint a token</h2>
+      <p class="section-sub">A new native asset — or more of one minted here before (same ticker, same policy). The faucet pays the ada it travels with.</p>
+      <form class="form" id="mint-form">
+        <div class="form-row three">
+          <label>Kind<select class="input sm" id="m-kind"><option value="token">Token</option><option value="nft">NFT (one of a kind)</option></select></label>
+          <label>Name<input class="input sm" id="m-name" maxlength="32" value="HarnessCoin" required></label>
+          <label data-token-only>Ticker<input class="input sm" id="m-ticker" maxlength="9" value="HRN"></label>
+        </div>
+        <div class="form-row three" data-token-only>
+          <label>Decimals<input class="input sm" id="m-decimals" type="number" min="0" max="12" value="2"></label>
+          <label>Quantity<input class="input sm" id="m-qty" type="number" min="0" step="any" value="10000"></label>
+          <label>ADA with it<input class="input sm" id="m-ada" type="number" min="0" step="0.1" value="2"></label>
+        </div>
+        <div class="form-row two">
+          <label>To wallet<select class="input sm" id="m-wallet"></select></label>
+          <label>Account<input class="input sm" id="m-account" type="number" min="0" max="3" value="0"></label>
+        </div>
+        <label>…or an address<input class="input sm mono" id="m-address" placeholder="addr_test1… (empty: the wallet's receive address 0)"></label>
+        <button class="btn btn-primary btn-sm" type="submit">Mint</button>
+        <div class="result" id="mint-result" hidden></div>
+      </form>
+    </div>
+    <div class="card">
+      <h2 class="section">Latest transactions</h2>
+      <p class="section-sub">Payments, mints, faucet funds and certificates, newest first. <a href="/explorer" style="color:var(--blue)">Everything in the explorer</a></p>
+      <div class="txs" id="txs"></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2 class="section">Stake pools</h2>
+    <div class="table-box" style="margin-top:12px"><table class="data">
+      <thead><tr><th>Pool</th><th>Margin</th><th>Fixed cost</th><th>Pledge</th><th>Saturation</th><th>Test delegators</th><th>Status</th></tr></thead>
+      <tbody id="pools"></tbody>
+    </table></div>
+  </section>
+
+  <section>
+    <h2 class="section">Try it end to end</h2>
+    <div class="how">
+      <div><b>1. Pick a wallet</b>In the Cardafin Web Wallet popup, switch to Grace, Heidi or Ivan (or any of the ten).</div>
+      <div><b>2. Add it</b>On your profile, "Add a wallet": connect (sharing the account keys), sign the link message.</div>
+      <div><b>3. Manage</b>Open the wallet: paths, hidden funds, the gap scan, pools.</div>
+      <div><b>4. Change the chain</b>Send funds here to any index, move to the next epoch, and reload.</div>
+      <div><b>5. Pay someone</b>With two profiles, Send to @username: the wallet signs, and the transaction shows up here and in the explorer.</div>
+    </div>
+  </section>
+</main>
+<div class="toast" id="toast" role="status"></div>
+<script type="module" src="/testnet.mjs"></script>
+<script type="module" src="/nav.mjs"></script>
+</body>
+</html>

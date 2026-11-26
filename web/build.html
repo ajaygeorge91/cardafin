@@ -1,0 +1,533 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1456f0">
+<meta name="description" content="How cardafin is built, all of it: the parts, the tables, the flows, the tests and the traps — the whole blueprint, so you can check it, or build your own.">
+<title>How cardafin is built — the whole blueprint</title>
+<link rel="icon" href="/mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/site.css">
+<style>
+  .b-head { padding: 48px 0 8px; display: grid; gap: 14px; justify-items: start; }
+  .b-head h1 { font-size: clamp(32px, 4.6vw, 48px); font-weight: 700; line-height: 1.08; letter-spacing: -.035em; max-width: 20ch; }
+  .b-head .lede { max-width: 62ch; }
+  .b-cta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 6px; }
+  .b-stats { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; margin-top: 20px; width: 100%; }
+  @media (max-width: 980px) { .b-stats { grid-template-columns: repeat(3, 1fr); } }
+  @media (max-width: 560px) { .b-stats { grid-template-columns: repeat(2, 1fr); } }
+  .b-stat { padding: 14px 16px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); }
+  .b-stat b { display: block; font-size: 24px; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+  .b-stat span { font-size: 13px; color: var(--muted); line-height: 1.35; display: block; }
+
+  .b-layout { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 56px; padding: 40px 0 96px; align-items: start; }
+  @media (max-width: 980px) { .b-layout { grid-template-columns: minmax(0, 1fr); gap: 24px; } .b-toc { position: static !important; } }
+  .b-toc { position: sticky; top: 88px; display: grid; gap: 2px; font-size: 15px; max-height: calc(100vh - 104px); overflow-y: auto; }
+  .b-toc b { font-size: 12px; font-weight: 600; color: var(--muted); padding: 0 12px 6px; }
+  .b-toc a { min-height: 38px; display: flex; align-items: center; padding: 0 12px; border-radius: 8px; color: var(--muted); font-weight: 500; border-left: 2px solid transparent; }
+  .b-toc a:hover { color: var(--text); background: var(--tint); }
+  .b-toc a[aria-current="true"] { color: var(--blue); font-weight: 600; background: var(--blue-bg); border-left-color: var(--blue); }
+  @media (max-width: 980px) {
+    .b-toc { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); padding: 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; max-height: none; gap: 0 8px; }
+    .b-toc b { grid-column: 1 / -1; }
+    .b-toc a { min-height: 44px; }
+  }
+
+  article { display: grid; gap: 64px; min-width: 0; }
+  article section { display: grid; gap: 16px; scroll-margin-top: 88px; }
+  article h2 { font-size: clamp(24px, 3vw, 30px); font-weight: 700; letter-spacing: -.025em; line-height: 1.2; max-width: 36ch; }
+  article h2 small { display: block; font-size: 13px; color: var(--blue); font-weight: 600; letter-spacing: 0; margin-bottom: 8px; }
+  article h3 { font-size: 18px; font-weight: 600; margin-top: 8px; }
+  article p, article li { color: var(--muted); font-size: 16px; line-height: 1.65; }
+  article > section > p, article > section > ol, article section > h3 + p { max-width: 70ch; }
+  article p b, article li b { color: var(--text); font-weight: 600; }
+  article code { color: var(--text); background: var(--page); border: 1px solid var(--line); border-radius: 6px; padding: 1px 5px; font-size: .86em; overflow-wrap: anywhere; }
+  article ul.dots { display: grid; gap: 8px; padding-left: 18px; list-style: disc; }
+  article ul.dots li::marker { color: var(--blue); }
+  pre.code { margin: 0; padding: 16px 18px; border-radius: 12px; background: var(--page); border: 1px solid var(--line); color: var(--text); font-family: var(--mono); font-size: 13px; line-height: 1.6; overflow-x: auto; white-space: pre; }
+  pre.code .c { color: var(--faint); }
+
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  @media (max-width: 860px) { .grid2, .grid3 { grid-template-columns: 1fr; } }
+  .box { padding: 18px 20px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); display: grid; gap: 8px; align-content: start; min-width: 0; }
+  .box h3 { margin: 0; font-size: 16px; font-weight: 600; }
+  .box p, .box li { font-size: 15px; }
+  .box.never { border-color: #e5b4ae; }
+  .box.never h3 { color: var(--red); }
+  .box.yes h3 { color: var(--green); }
+
+  /* the layer diagram */
+  .layers { display: grid; gap: 8px; padding: 18px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); }
+  .layer { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 14px; align-items: center; }
+  @media (max-width: 700px) { .layer { grid-template-columns: 1fr; gap: 6px; } }
+  .layer > b { font-size: 14px; font-weight: 600; }
+  .layer > b small { display: block; color: var(--faint); font-weight: 500; font-size: 12px; font-family: var(--mono); }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { font-size: 12.5px; padding: 4px 10px; border-radius: 8px; background: var(--page); border: 1px solid var(--line); color: var(--text); font-family: var(--mono); }
+  .chip.core { background: var(--green-bg); border-color: transparent; color: var(--green); }
+  .chip.port { background: var(--blue-bg); border-color: transparent; color: var(--blue-ink); }
+  .chip.dim { opacity: .65; border-style: dashed; }
+  .down { text-align: center; color: var(--faint); font-size: 12px; }
+
+  /* database tables */
+  .tables { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+  @media (max-width: 860px) { .tables { grid-template-columns: 1fr; } }
+  .tbl { border-radius: 12px; border: 1px solid var(--line); background: var(--surface); overflow: hidden; min-width: 0; }
+  .tbl header { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; padding: 10px 14px; background: var(--page); border-bottom: 1px solid var(--line); }
+  .tbl header b { font-family: var(--mono); font-size: 14px; font-weight: 600; }
+  .tbl header span { font-size: 12px; color: var(--muted); font-weight: 600; }
+  .tbl p { padding: 10px 14px 4px; font-size: 14px; }
+  .tbl ul { padding: 4px 14px 12px; display: grid; gap: 3px; }
+  .tbl li { font-family: var(--mono); font-size: 12px; color: var(--text); line-height: 1.5; overflow-wrap: anywhere; }
+  .tbl li i { font-style: normal; color: var(--faint); font-family: inherit; }
+  .tbl li.k { color: var(--blue-ink); font-weight: 600; }
+
+  /* flows */
+  .flow { display: grid; gap: 0; counter-reset: f; border-left: 2px solid var(--line-2); margin-left: 10px; }
+  .flow li { position: relative; padding: 0 0 14px 22px; list-style: none; counter-increment: f; }
+  .flow li::before { content: counter(f); position: absolute; left: -12px; top: 2px; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 700; background: var(--blue-bg); color: var(--blue-ink); }
+  .flow li b.who { font-size: 12px; font-weight: 600; color: var(--blue-ink); margin-right: 8px; padding: 1px 8px; border-radius: 999px; background: var(--tint); border: 1px solid var(--line); }
+
+  /* api */
+  .api { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+  @media (max-width: 860px) { .api { grid-template-columns: 1fr; } }
+  .api .box ul { display: grid; gap: 2px; }
+  .api .box li { font-family: var(--mono); font-size: 12px; color: var(--text); line-height: 1.6; overflow-wrap: anywhere; }
+  .api .box li i { font-style: normal; color: var(--faint); }
+  .m { display: inline-block; width: 42px; font-weight: 700; color: var(--blue); }
+
+  /* tables in the text: site.css table.data in a card */
+  .table-box { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+  table.data td { color: var(--muted); vertical-align: top; font-size: 15px; line-height: 1.55; }
+  table.data td:first-child { color: var(--text); font-weight: 600; }
+  table.data td b { color: var(--text); font-weight: 600; }
+  table.data td code { font-size: .86em; background: var(--page); border: 1px solid var(--line); border-radius: 6px; padding: 1px 5px; }
+  table.data.wide { min-width: 640px; }
+
+  /* traps */
+  .traps { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; counter-reset: t; }
+  @media (max-width: 860px) { .traps { grid-template-columns: 1fr; } }
+  .trap { counter-increment: t; padding: 14px 16px 14px 52px; position: relative; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); }
+  .trap::before { content: counter(t, decimal-leading-zero); position: absolute; left: 14px; top: 15px; font-family: var(--mono); font-weight: 700; color: var(--blue); font-size: 14px; }
+  .trap b { display: block; color: var(--text); font-size: 15px; font-weight: 600; margin-bottom: 3px; }
+  .trap span { color: var(--muted); font-size: 15px; line-height: 1.55; }
+
+  .plan { display: grid; gap: 10px; }
+  .phase { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 14px; padding: 16px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); }
+  .phase .n { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; background: var(--blue-bg); color: var(--blue-ink); }
+  .phase h3 { margin: 0 0 4px; }
+  .phase p { font-size: 15px; }
+  .phase .gate { margin-top: 6px; font-size: 13px; color: var(--green); font-family: var(--mono); }
+
+  .gaps { display: grid; gap: 8px; }
+  .gap { display: flex; gap: 12px; padding: 12px 14px; border-radius: 12px; border: 1px solid #fedf89; background: var(--amber-bg); }
+  .gap > b { flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: #fef0c7; color: var(--amber); font-size: 13px; }
+  .gap p { font-size: 15px; }
+
+  .b-final { border-top: 1px solid var(--line); background: var(--surface); }
+  .b-final .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 32px; padding: 40px 0; }
+  .b-final h2 { font-size: 24px; font-weight: 700; letter-spacing: -.02em; }
+  .b-final .b-cta { margin: 0; }
+</style>
+</head>
+<body>
+<header class="nav">
+  <div class="wrap nav-row">
+    <a class="brand" href="/"><img src="/mark.svg" alt="">cardafin</a>
+    <nav class="nav-links" aria-label="Main"><a href="/profile">Profile</a><a href="/wallets">Wallets</a><a href="/explorer">Explorer</a><a href="/help">Help</a></nav>
+    <div class="nav-actions" data-nav-actions>
+      <a class="btn btn-quiet" href="/signin" data-signed-out>Sign in</a>
+      <a class="btn btn-primary" href="/signin" data-signed-out>Create profile</a>
+      <a class="me-chip" href="/profile" data-signed-in hidden><span class="avatar sm" data-me-initial>·</span><span data-me-name>Your profile</span></a>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="wrap b-head">
+    <h1>How cardafin is built</h1>
+    <p class="lede">Everything it is made of, on one page: the parts, the tables, the flows, the tests, the traps, and the plan if you would rather build your own. Open source, Apache 2.0.</p>
+    <div class="b-cta">
+      <a class="btn btn-primary" href="https://github.com/ajaygeorge91/cardafin">Read the code</a>
+      <a class="btn btn-ghost" href="#plan">The plan to build your own</a>
+    </div>
+    <div class="b-stats">
+      <div class="b-stat"><b>0</b><span>private keys held for you, ever</span></div>
+      <div class="b-stat"><b>4</b><span>runtime npm packages, all behind adapters</span></div>
+      <div class="b-stat"><b>11</b><span>database tables, plain SQL</span></div>
+      <div class="b-stat"><b>20</b><span>frozen port contracts</span></div>
+      <div class="b-stat"><b>800+</b><span>tests: unit, Postgres, interop, browser</span></div>
+      <div class="b-stat"><b>0</b><span>frameworks, bundlers or CDNs in the browser</span></div>
+    </div>
+  </div>
+
+  <div class="wrap b-layout">
+    <nav class="b-toc" aria-label="On this page">
+      <b>On this page</b>
+      <a href="#what">What it is</a>
+      <a href="#parts">The parts</a>
+      <a href="#stack">What it's made of</a>
+      <a href="#data">The database</a>
+      <a href="#signin">Signing in</a>
+      <a href="#wallets">Wallets &amp; addresses</a>
+      <a href="#payments">Paying people</a>
+      <a href="#tokens">Your own tokens</a>
+      <a href="#chain">The chain &amp; explorer</a>
+      <a href="#api">The API</a>
+      <a href="#security">Security, line by line</a>
+      <a href="#tests">How it's tested</a>
+      <a href="#traps">Traps to look out for</a>
+      <a href="#plan">Build your own: the plan</a>
+      <a href="#gaps">What isn't done</a>
+    </nav>
+
+    <article>
+      <!-- ===================================================================== -->
+      <section id="what">
+        <h2><small>01 · What it is</small>One profile for all your Cardano wallets — that never holds a key.</h2>
+        <p>cardafin is a web app and an API. You create a profile with your email, attach every Cardano wallet you use by having each one <b>sign a message</b>, and then see everything they hold, manage their addresses and staking, and pay people by <b>username</b> instead of a 103-character address. Your wallet app keeps your keys; cardafin only ever sees <b>signatures</b> and <b>public keys</b>.</p>
+        <div class="grid2">
+          <div class="box yes"><h3>What it does</h3>
+            <ul class="dots">
+              <li>Email sign-in (a 6-digit code) and wallet sign-in (a signed message, CIP-30 + CIP-8).</li>
+              <li>Many wallets per profile; every stake account shown, marked <b>proven yours</b> or <b>watching</b>.</li>
+              <li>Every address by derivation path (CIP-1852), found with the same 20-address rule wallets use.</li>
+              <li>Balances, tokens, NFTs, staking and rewards — and how much ADA is locked beside tokens.</li>
+              <li>Pay a @username: it lands at a one-time address (when their wallet shared a spare account); your wallet signs; cardafin submits.</li>
+              <li>Make your own tokens and NFTs — and mint more or burn them — from your own wallet, under a policy only your key can use.</li>
+              <li>A public block explorer and a public profile page at <code>/@username</code>.</li>
+            </ul></div>
+          <div class="box never"><h3>What it never does</h3>
+            <ul class="dots">
+              <li>Ask for, see or store <b>your</b> recovery phrase or private keys — one pasted by mistake is refused before it is read.</li>
+              <li>Move funds without your wallet signing the exact transaction in its own window.</li>
+              <li>Show anyone which wallets are yours, or your email. Not on your public profile, not in the explorer.</li>
+              <li>Tell a stranger whether an email has a profile.</li>
+              <li>Hand out a payment address to someone who is not about to pay into it.</li>
+            </ul></div>
+        </div>
+        <p>Underneath there is an older, separate half: an operator API (<code>/v1/wallet</code>, <code>/v1/tx</code>) that lets a backend hold <b>its own</b> wallet, from a mnemonic in the server's environment, to send ADA and mint tokens — for an app that issues tokens, not for people's money. It shares the core and the rules below and sits behind API keys. Today <code>npm run serve</code> needs its settings (a mnemonic and a Blockfrost project) even if you only want the profile app; untangling that is on the list below.</p>
+      </section>
+
+      <!-- ===================================================================== -->
+      <section id="parts">
+        <h2><small>02 · The parts</small>Seven modules (six built), one pure core, and walls between them.</h2>
+        <p>The shape is <b>ports and adapters</b>. The core is pure logic. Modules ("capabilities") use only the core and <b>ports</b> — TypeScript interfaces. Adapters implement the ports: SQLite or Postgres, SMTP or a test inbox, a real chain or an in-memory test network. Swap an adapter and nothing above it changes.</p>
+        <div class="layers" role="img" aria-label="Layers: web pages call the HTTP router, which calls capabilities; capabilities use ports; adapters implement ports; everything uses the pure core.">
+          <div class="layer"><b>Web<small>web/</small></b><div class="chips"><span class="chip">/ landing</span><span class="chip">/signin</span><span class="chip">/profile</span><span class="chip">/wallets</span><span class="chip">/wallet</span><span class="chip">/send</span><span class="chip">/tracked</span><span class="chip">/tokens</span><span class="chip">/explorer</span><span class="chip">/@username</span><span class="chip">/help</span><span class="chip">/build</span></div></div>
+          <div class="down">↓ same-origin JSON</div>
+          <div class="layer"><b>HTTP<small>src/http/</small></b><div class="chips"><span class="chip">router.ts — node:http, no framework</span><span class="chip">site.ts — static pages + CSP</span><span class="chip">server.ts — production</span><span class="chip dim">dev-server.ts — development only</span></div></div>
+          <div class="down">↓ routes registered per module</div>
+          <div class="layer"><b>Capabilities<small>src/capabilities/</small></b><div class="chips"><span class="chip">identity</span><span class="chip">sessions</span><span class="chip">profiles</span><span class="chip">accounts</span><span class="chip">explorer</span><span class="chip">assets</span><span class="chip dim">networks (planned)</span></div></div>
+          <div class="down">↓ only through</div>
+          <div class="layer"><b>Ports<small>src/ports/ — frozen</small></b><div class="chips"><span class="chip port">database</span><span class="chip port">mailer</span><span class="chip port">identity</span><span class="chip port">challenges</span><span class="chip port">sessions</span><span class="chip port">people</span><span class="chip port">accounts</span><span class="chip port">stake</span><span class="chip port">asset-info</span><span class="chip port">submit</span><span class="chip port">funds</span><span class="chip port">explorer</span><span class="chip port">clock</span><span class="chip port">logger</span><span class="chip port">chain</span><span class="chip port">keys</span><span class="chip port">executor</span><span class="chip port">…</span></div></div>
+          <div class="down">↑ implemented by</div>
+          <div class="layer"><b>Adapters<small>src/adapters/</small></b><div class="chips"><span class="chip">postgres</span><span class="chip">sqlite</span><span class="chip">smtp</span><span class="chip">lucid + blockfrost</span><span class="chip">memory</span><span class="chip">testnet</span></div></div>
+          <div class="down">everything may use</div>
+          <div class="layer"><b>Core<small>src/core/ — pure</small></b><div class="chips"><span class="chip core">bech32 addresses</span><span class="chip core">CBOR</span><span class="chip core">BLAKE2b</span><span class="chip core">BIP32-Ed25519</span><span class="chip core">CIP-1852</span><span class="chip core">Conway tx encode/decode</span><span class="chip core">tx builder</span><span class="chip core">fees &amp; min-ADA</span><span class="chip core">CIP-14</span><span class="chip core">bigint amounts</span></div></div>
+        </div>
+        <div class="grid3">
+          <div class="box"><h3>Core is pure</h3><p><code>purity.test.ts</code> fails the build if core, ports, capabilities or memory adapters import anything but relative files and <code>node:</code> builtins. So <code>npm test</code> runs from a clean clone with no <code>node_modules</code>.</p></div>
+          <div class="box"><h3>Modules never import each other</h3><p><code>isolation.test.ts</code> resolves every import. <b>sessions</b> knows nothing about COSE — it calls the <code>IdentityVerifier</code> port, which <b>identity</b> implements. <b>assets</b> pays through the <code>AccountFunds</code> port, which <b>accounts</b> implements.</p></div>
+          <div class="box"><h3>Ports are frozen</h3><p>Each contract is fingerprinted (comments stripped). Changing one means <code>npm run freeze</code> and a one-line diff in <code>frozen.json</code> — a contract change is never hidden inside a feature.</p></div>
+        </div>
+        <p>Each module owns a folder: <code>README.md</code> (its brief), <code>capability.ts</code> (one export), and as it needs them routes, a service, a store, its <b>migrations</b> and tests. Adding one is <code>npm run new-capability name "summary"</code> plus two lines in <code>registry.ts</code>; tests check every folder is registered, every path lives under <code>/v1/&lt;name&gt;</code>, and no two modules claim a route.</p>
+      </section>
+
+      <!-- ===================================================================== -->
+      <section id="stack">
+        <h2><small>03 · What it's made of</small>Boring on purpose. Small enough to read.</h2>
+        <div class="table-box"><table class="data wide">
+          <thead><tr><th>Piece</th><th>Choice</th><th>Why</th></tr></thead>
+          <tbody>
+            <tr><td>Runtime</td><td>Node ≥ 22.12, TypeScript run directly (<code>--experimental-strip-types</code>)</td><td>No transpile step, no build output to trust. <code>tsc</code> only type-checks (strict, <code>erasableSyntaxOnly</code>).</td></tr>
+            <tr><td>HTTP</td><td><code>node:http</code>, one router file</td><td>Auth, body limits, errors and cookies in one place you can read in ten minutes.</td></tr>
+            <tr><td>Database</td><td>Postgres in production; <code>node:sqlite</code> in development and tests</td><td>One SQL dialect (<code>$1</code> parameters, <code>BIGINT</code>, <code>TEXT</code>), one contract suite run against both.</td></tr>
+            <tr><td>Email</td><td>SMTP (<code>nodemailer</code>); a test inbox in development</td><td>Sign-in codes and payment notices. Any provider that speaks SMTP.</td></tr>
+            <tr><td>Chain (operator API)</td><td><code>@lucid-evolution/lucid</code> + <code>@blockfrost/blockfrost-js</code></td><td>Only inside <code>adapters/lucid</code>. The one directory allowed to import them.</td></tr>
+            <tr><td>Browser</td><td>Plain HTML, CSS and ES modules</td><td>No framework, bundler or CDN; CSP <code>script-src 'self'</code>. What you download is what is in the repo.</td></tr>
+            <tr><td>Tests</td><td><code>node:test</code>, Playwright for the browser</td><td>No test framework to install for the 756 unit tests.</td></tr>
+          </tbody>
+        </table></div>
+        <p><b>Written here, not imported</b> — each checked against published vectors and, where it exists, against the reference library byte for byte: bech32 (BIP-173) and the Shelley address types (CIP-19; Byron addresses are refused); a CBOR encoder/decoder (RFC 8949); BLAKE2b at 160, 224 and 256 bits (RFC 7693 — <code>node:crypto</code> has only 512); BIP32-Ed25519 <b>public</b> derivation (no private keys on the server, so only the public half is needed); CIP-1852 address derivation; Conway-era transaction encoding, decoding and hashing; a transaction builder with exact fees and min-ADA; CIP-14 asset fingerprints. Ed25519 <b>verification</b> is <code>node:crypto</code>. The interop suite compares addresses, hashes and transactions with <b>CML</b> and signatures with <b>Emurgo's message-signing library</b> — what real wallets use.</p>
+        <p><b>Standards it speaks:</b> CIP-30 (wallet ↔ page), CIP-8 (message signing, COSE_Sign1), CIP-1852 (HD accounts), CIP-19 (addresses), CIP-5 (bech32 prefixes like <code>acct_xvk</code>), CIP-104 (sharing account public keys), CIP-14 (fingerprints), CIP-25 (NFT metadata), BIP-39 and BIP32-Ed25519.</p>
+      </section>
+
+      <!-- ===================================================================== -->
+      <section id="data">
+        <h2><small>04 · The database</small>Eleven tables. No keys, no balances, no secrets in the clear.</h2>
+        <p>Each module declares its own migrations (<code>sessions/001-…</code>, <code>accounts/004-payments</code>); they run once each, in order, each in a transaction, recorded in <code>schema_migrations</code>. There are no foreign keys <b>across</b> modules, so each can be migrated and tested alone. Times are <code>BIGINT</code> milliseconds; amounts are <code>BIGINT</code> lovelace or decimal strings — never floats.</p>
+        <div class="tables">
+          <div class="tbl"><header><b>accounts</b><span>sessions</span></header><p>One row per person. Nothing else: who they are lives in their credentials.</p><ul><li class="k">id <i>TEXT pk — acct_…</i></li><li>created_at <i>BIGINT</i></li></ul></div>
+          <div class="tbl"><header><b>account_credentials</b><span>sessions</span></header><p>Every way into an account: each email, each wallet's stake address. The primary key makes a credential belong to exactly one account — never merged, never moved.</p><ul><li class="k">kind, ref <i>pk — "email"/"wallet", the address</i></li><li>account_id <i>→ accounts</i></li><li>label, public_key <i>wallet name, stake key</i></li><li>linked_at, last_used_at</li></ul></div>
+          <div class="tbl"><header><b>sessions</b><span>sessions</span></header><p>The id is the SHA-256 of the token, so a copy of the database signs no one in.</p><ul><li class="k">id <i>sha256("session:" + cfs_token)</i></li><li>account_id, credential_kind, credential_ref</li><li>client <i>"web" (cookie) or "app" (bearer)</i></li><li>issued_at, expires_at <i>30 days</i></li></ul></div>
+          <div class="tbl"><header><b>email_codes</b><span>sessions</span></header><p>Six digits, hashed with the row's id as salt; 10 minutes, 5 tries, only the newest works.</p><ul><li class="k">id</li><li>email, code_hash</li><li>created_at, expires_at</li><li>attempts, consumed_at</li></ul></div>
+          <div class="tbl"><header><b>profiles</b><span>profiles</span></header><p>The public face: a unique username and an optional display name.</p><ul><li class="k">account_id <i>pk</i></li><li>username <i>UNIQUE</i></li><li>display_name</li><li>created_at, updated_at</li></ul></div>
+          <div class="tbl"><header><b>wallet_groups</b><span>accounts</span></header><p>A wallet as a person thinks of it ("Frank", "Cold storage"): what one wallet app shared in one connection.</p><ul><li class="k">id <i>wal_…</i></li><li>owner_id, name</li><li>kind, kind_label <i>phone · browser · hardware · watch · custom</i></li><li>advanced <i>Simple or Advanced view</i></li><li>created_at</li></ul></div>
+          <div class="tbl"><header><b>stake_accounts</b><span>accounts</span></header><p>One profile's view of one stake account. Two profiles may watch the same account; only a signature makes it "proven".</p><ul><li class="k">owner_id, reward_address <i>pk</i></li><li>group_id <i>→ wallet_groups</i></li><li>account_index, account_key <i>public key ‖ chain code</i></li><li>track_external, track_internal, track_enterprise, track_enterprise_internal <i>0–100</i></li><li>status <i>active · available</i>, source <i>link · connect · paste</i></li><li>source_wallet, grouped_by, key_added_at</li><li>created_at, updated_at</li></ul></div>
+          <div class="tbl"><header><b>receive_settings</b><span>accounts</span></header><p>How a person receives, and who may find and pay them.</p><ul><li class="k">owner_id <i>pk</i></li><li>mode <i>inbox (private) · open</i>, inbox_reward_address</li><li>receive_reward_address, receive_address</li><li>find_by_username, find_by_email, who_can_pay</li><li>pay_from_reward_address, updated_at</li></ul></div>
+          <div class="tbl"><header><b>payments</b><span>accounts</span></header><p>Every payment started, every one-time address handed out — a unique index on (inbox, index) means none is ever handed out twice.</p><ul><li class="k">id</li><li>kind <i>payment · receive · move</i>, status <i>open · paid · expired · cancelled · shared</i></li><li>payer_id, pay_from, recipient_id, recipient_via, recipient_label, recipient_email</li><li>to_address, inbox_reward_address, inbox_index <i>UNIQUE together</i></li><li>assets <i>JSON of decimal strings</i>, note <i>never on chain</i></li><li>body_hex, fee, tx_hash</li><li>created_at, expires_at <i>15 min</i>, paid_at</li></ul></div>
+          <div class="tbl"><header><b>token_policies</b><span>assets</span></header><p>A policy someone minted under. Its script is the only way to ever mint or burn under it again — so it is kept.</p><ul><li class="k">policy_id <i>pk — blake2b-224 of the script</i></li><li>owner_id, script <i>JSON: sig, or all [sig, before slot]</i></li><li>key_hash <i>the account key it is locked to</i></li><li>locked_after_slot, locked_after_at</li><li>pay_from, created_at</li></ul></div>
+          <div class="tbl"><header><b>token_mints</b><span>assets</span></header><p>Every mint (positive) or burn (negative) started: built, signed by the person's wallet, submitted — or expired.</p><ul><li class="k">id <i>mint_…</i></li><li>owner_id, policy_id, script, unit</li><li>quantity <i>signed decimal string</i>, kind, name, ticker, decimals</li><li>pay_from, status <i>open · minted · expired · cancelled</i></li><li>body_hex, aux_hex <i>metadata</i>, fee, tx_hash</li><li>created_at, expires_at <i>15 min</i></li></ul></div>
+          <div class="tbl"><header><b>not stored at all</b><span>by design</span></header><p>People's recovery phrases and private keys (never received). Session tokens and email codes (hashes only). Balances and UTxOs — read from the chain every time, so they cannot go stale or be edited here. Payment notes on chain (they stay in <code>payments.note</code>).</p></div>
+        </div>
+      </section>
+
+      <!-- ===================================================================== -->
+      <section id="signin">
+        <h2><small>05 · How it works: signing in</small>Email is the anchor. Wallets prove themselves.</h2>
+        <p>Every account has at least one verified email: it is the way back in when a wallet is lost. Signing in with an unknown email <b>creates</b> an account; signing in with a wallet that is on no account creates <b>nothing</b> — the page asks for an email first, then links the wallet.</p>
+        <div class="grid2">
+          <div class="box"><h3>Email code</h3>
+            <ol class="flow">
+              <li><b class="who">page</b><code>POST /v1/sessions/email/start {email}</code> — same answer whether or not the email is known.</li>
+              <li><b class="who">server</b>6 random digits, stored salted-hashed; at most 5 per email and 20 per client an hour.</li>
+              <li><b class="who">page</b><code>POST /v1/sessions/email/verify {email, code}</code> — 10 minutes, 5 attempts, single use.</li>
+              <li><b class="who">server</b>Account found or created; a random <code>cfs_…</code> token goes into an <code>HttpOnly; SameSite=Lax; Secure</code> cookie (or the body, for an app).</li>
+            </ol></div>
+          <div class="box"><h3>Wallet signature (CIP-30 + CIP-8)</h3>
+            <ol class="flow">
+              <li><b class="who">page</b><code>POST /v1/identity/challenge {domain, purpose}</code> → a nonce and a readable message naming the domain, network, purpose and expiry (5 minutes).</li>
+              <li><b class="who">wallet</b><code>api.signData(stakeAddress, hex(message))</code> — the person reads it and approves in the wallet's own window.</li>
+              <li><b class="who">server</b>Decode COSE_Sign1 and COSE_Key, rebuild the <code>Sig_structure</code>, verify Ed25519, check blake2b-224(key) is the stake address in the header, check domain and network.</li>
+              <li><b class="who">server</b>Consume the nonce (single use) and sign in — or, for purpose <code>link</code>, attach the wallet to the signed-in account.</li>
+            </ol></div>
+        </div>
+        <pre class="code"><span class="c"># what the wallet shows — and what is signed, byte for byte</span>
+cardafin.example.com wants you to sign in with your Cardano wallet.
+
+Signing proves you hold this wallet's key. It is not a transaction: it moves no funds and costs no fee.
+
+Domain: cardafin.example.com
+Network: Preview
+Purpose: login
+Nonce: 9f2c…64 hex…
+Issued At: 2026-11-20T12:00:00.000Z
+Expires At: 2026-11-20T12:05:00.000Z</pre>
+        <p><b>Link rules</b>, each with a test that fails without it: a credential already on another account is refused (never merged — data loss; never moved — takeover); linking needs a fresh signature <b>for purpose link</b> — a login signature or a session alone is not enough; the last credential cannot be removed; removing a wallet ends the sessions it opened.</p>
+      </section>
+
+      <!-- ===================================================================== -->
+      <section id="wallets">
+        <h2><small>06 · How it works: wallets and addresses</small>What cardafin can know depends on what you give it.</h2>
+        <div class="table-box"><table class="data">
+          <thead><tr><th>Given</th><th>cardafin can show</th></tr></thead>
+          <tbody>
+            <tr><td>a stake address (a signed link)</td><td>Its delegation and rewards, and every <b>base</b> address carrying that stake key — at any index, in one query.</td></tr>
+            <tr><td>the account public key</td><td>Every address of the account by path — receive <code>m/1852'/1815'/a'/0/i</code>, change <code>…/1/i</code>, and the <b>enterprise</b> addresses, which carry no stake key and cannot be found any other way. It derives addresses; it cannot sign.</td></tr>
+            <tr><td>a recovery phrase or private key</td><td>Nothing. It is refused before it is read.</td></tr>
+          </tbody>
+        </table></div>
+        <h3>Connecting a wallet</h3>
+        <p>The page calls <code>cardano.&lt;wallet&gt;.enable({ extensions: [{ cip: 104 }] })</code>; a wallet that supports it shares the <b>account public keys</b> of all its accounts in the same window. The active account signs a <code>link</code> message. A key offered for the signed account must derive exactly its stake address. cardafin lists the <b>used</b> accounts, and offers the first unused one as <b>available</b> — as a wallet discovering accounts stops at the first unused one. Only the signed account is <b>proven yours</b> and counts in your balance; the rest are <b>watched</b> until they sign once. Nothing can prove two accounts share a phrase, so cardafin never groups accounts by hand: a wallet is what one connection shared.</p>
+        <h3>Finding addresses: the 20-address rule</h3>
+        <p>Base chains are found whole through the stake key. Enterprise chains are walked one address at a time: keep looking while a used address turns up within 20 of the last one (a gap of 19 is crossed, 20 is not), never past 100. "Used" means <b>ever</b> used — an address emptied later still counts. Each account has <b>tracking numbers</b> per chain (20 by default, up to 100) for how far to list and look; what turns up further down is shown as "found outside what you track" and counted.</p>
+        <h3>The balance, honestly</h3>
+        <p>UTxOs fold into ADA, tokens (grouped by policy, names and decimals from asset metadata) and NFTs. Every output carrying tokens must also carry <b>min-ADA</b> — <code>coinsPerUtxoByte × (160 + output size)</code> — so that ADA is shown as <b>locked</b> and "spendable" excludes it.</p>
+      </section>
+
+      <!-- ===================================================================== -->
+      <section id="payments">
+        <h2><small>07 · How it works: paying people</small>Pay @grace. She never has to tell you an address.</h2>
+        <ol class="flow">
+          <li><b class="who">payer</b>Types a username, an exact email, or an address. Usernames are searched by prefix among people who allow it and <b>can receive</b>; an email is never looked up while typing.</li>
+          <li><b class="who">server</b>Checks the rules: the recipient has a wallet, accepts payments from this payer, has fewer than 20 unfinished payments to them; the payer has fewer than 5 open.</li>
+          <li><b class="who">server</b>Reads the payer's coins through the account key (or stake key) and <b>checks they cover the amount before any address is handed out</b>.</li>
+          <li><b class="who">server</b>Picks where it lands: when the recipient's wallet shared a spare account, their <b>inbox</b> — that spare, used for nothing else — and its next unused <b>enterprise</b> address (no stake part, a fresh key), recorded and never reused; otherwise their account's next unused address.</li>
+          <li><b class="who">server</b>Builds the transaction: tokens first, then largest coins; exact fee <code>44 × size + 155,381</code> lovelace, with room for each signature; every output topped up to its min-ADA; change to the payer's next unused change address (or, for an account cardafin has no key for, the address its wallet gives); dust under min-ADA goes to the fee.</li>
+          <li><b class="who">wallet</b>Shows the transaction and signs it (CIP-30 <code>signTx</code>, witnesses only). The payer has 15 minutes; after that the address is retired for good.</li>
+          <li><b class="who">server</b>Adds the witnesses, submits, records the hash. The recipient gets an email; the note never goes on chain.</li>
+        </ol>
+        <div class="grid2">
+          <div class="box"><h3>Why one-time enterprise addresses</h3><p>Paying to someone's base address tells you their <b>whole stake account</b> — every coin, every payment, forever. A fresh enterprise address in an otherwise unused account tells the payer nothing, and no two payments can be linked. Each inbox hands out 100, then the next spare account takes over.</p></div>
+          <div class="box"><h3>Why addresses are only revealed inside a transaction</h3><p>An address handed to anyone who asks can be harvested to map a person's money. Here it appears only inside a transaction built for a signed-in payer whose coins already cover the amount, expires in 15 minutes, and is counted — the recipient sees how many payments were started and dropped today.</p></div>
+        </div>
+        <p>Only people who can be paid are offered. By email, a member who cannot receive, a member hidden from email search and an email with no profile all get the same refusal, word for word, so nobody can test which emails are members. Moving money between your own accounts — any amount (Send → Between my accounts), or everything (draining the inbox, tidying a big account, at most 60 coins per transaction) — uses the same builder.</p>
+        <p><b>Signing, and signing another way.</b> Before you sign, the page asks the wallets that already let it in which stake addresses they will sign for (CIP-30 <code>getRewardAddresses</code>, no window opens) and says whether this account can sign now or which wallet to switch to. Any transaction can also be copied out to another wallet, device or tool (CBOR hex) and its witness set — or the whole signed transaction — pasted back.</p>
+      </section>
+
+      <!-- ===================================================================== -->
+      <section id="tokens">
+        <h2><small>08 · How it works: your own tokens</small>Mint from your wallet, under a policy only your key can use.</h2>
+        <ol class="flow">
+          <li><b class="who">person</b>Names it (up to 32 characters: it becomes part of the token's id), and for a token picks a ticker, decimals, an amount and the supply rule; for an NFT, a picture — or none, and cardafin draws one.</li>
+          <li><b class="who">server</b>Writes the policy, a native script locked to a payment key of the paying account (<code>m/1852'/1815'/a'/0/0</code> when its key is known): <b>open</b> — <code>sig</code>, mint more or burn while you keep the wallet — or <b>fixed</b> — <code>all [sig, before slot]</code>, after which nobody can mint or burn, ever. An NFT is fixed an hour after it is made. The policy id is blake2b-224 of <code>0x00 ‖ script CBOR</code>.</li>
+          <li><b class="who">server</b>Adds CIP-25 metadata (label 721, version 1.0: name, description, picture; ticker and decimals too), and builds the transaction: the mint, the script in the witness set, the metadata hash in the body, a time limit (two hours, or the lock if sooner), the policy key as a required signer, exact fee and min-ADA.</li>
+          <li><b class="who">wallet</b>Shows "Mint 100000 Grace Coin" before it signs — with the account key and the policy key.</li>
+          <li><b class="who">server</b>Submits, and keeps the script: it is the only way to mint or burn under that policy again. Burning builds the same transaction with a negative quantity, from the account that holds the tokens.</li>
+        </ol>
+        <p>The test network checks a mint as the ledger does: the script is carried and hashes to the policy, it allows the transaction (the key signed; the time limit is within the lock), value is conserved counting the mint, and the metadata matches its hash. The policy id, metadata hash, transaction id and fee are checked against CML in the interop suite.</p>
+      </section>
+
+      <!-- ===================================================================== -->
+      <section id="chain">
+        <h2><small>09 · The chain, and the explorer</small>Read-only ports, and a fake Cardano good enough to fool the app.</h2>
+        <p>Everything the app reads from a chain goes through ports: <code>AccountReader</code> (addresses of a stake key, UTxOs in batches, "was this ever used"), <code>StakeReader</code> (registration, pool, rewards, epoch), <code>AssetInfoReader</code> (names, tickers, decimals, images), <code>TxSubmitter</code>, and <code>ChainExplorer</code>. In development they are implemented by the <b>test network</b>: an in-memory Cardano with UTxOs, every transaction with its inputs resolved, one-day epochs that follow the clock and pay rewards, stake certificates, pools, minting and burning — and a ledger check on every submitted transaction (coins exist and are unspent, every required key signed over the body hash, value conserved, fee and min-ADA enough). It is seeded with ten test wallets and two weeks of deterministic history.</p>
+        <p>The <b>explorer</b> (<code>/explorer</code>) reads only the <code>ChainExplorer</code> port: transactions, addresses, stake accounts, assets with CIP-14 fingerprints, pools, search. It never touches a profile table — a block explorer must never be the place that leaks who owns what.</p>
+      </section>
+
+      <!-- ===================================================================== -->
+      <section id="api">
+        <h2><small>10 · The API</small>Every route, under <code>/v1</code>.</h2>
+        <p>JSON in, JSON out; amounts as decimal strings; errors always <code>{ "error": { "code", "message", "details"? } }</code> with a status from the code (400 invalid, 401 signature, code or session, 402 not enough funds, 404, 409 taken, 429 rate limited, 501 not built, 502 provider, 503 not configured). Unknown request fields are refused, not ignored. Signed-in routes take the session cookie (web) or <code>Authorization: Bearer cfs_…</code> (apps).</p>
+        <div class="api">
+          <div class="box"><h3>identity · sessions <span class="faint" style="font-weight:500">(public unless noted)</span></h3><ul>
+            <li><span class="m">POST</span>/identity/challenge</li><li><span class="m">POST</span>/identity/verify <i>API key</i></li>
+            <li><span class="m">POST</span>/sessions/email/start</li><li><span class="m">POST</span>/sessions/email/verify</li>
+            <li><span class="m">POST</span>/sessions/wallet</li><li><span class="m">GET</span>/sessions/current</li>
+            <li><span class="m">POST</span>/sessions/signout</li><li><span class="m">POST</span>/sessions/signout-everywhere <i>session</i></li>
+            <li><span class="m">POST</span>/sessions/link/wallet <i>session</i></li><li><span class="m">POST</span>/sessions/unlink <i>session</i></li></ul></div>
+          <div class="box"><h3>profiles <span class="faint" style="font-weight:500">(session unless noted)</span></h3><ul>
+            <li><span class="m">GET</span>/profiles/me</li><li><span class="m">POST</span>/profiles/me <i>display name</i></li>
+            <li><span class="m">GET</span>/profiles/username/check</li><li><span class="m">POST</span>/profiles/username</li>
+            <li><span class="m">GET</span>/profiles/public?username= <i>public: name only</i></li></ul>
+            <h3 style="margin-top:10px">explorer <span class="faint" style="font-weight:500">(all public)</span></h3><ul>
+            <li><span class="m">GET</span>/explorer/summary · /txs · /tx · /address</li><li><span class="m">GET</span>/explorer/stake · /asset · /assets</li><li><span class="m">GET</span>/explorer/pools · /pool · /search</li></ul></div>
+          <div class="box"><h3>accounts — wallets <span class="faint" style="font-weight:500">(session)</span></h3><ul>
+            <li><span class="m">GET</span>/accounts/wallets · /wallet?id= · /tracked</li>
+            <li><span class="m">POST</span>/accounts/wallets/connect <i>shared account keys</i></li>
+            <li><span class="m">POST</span>/accounts/keys <i>a pasted account key</i></li>
+            <li><span class="m">POST</span>/accounts/stake-accounts[/activate|/forget-key|/remove]</li>
+            <li><span class="m">POST</span>/accounts/wallet/rename · /kind · /mode</li>
+            <li><span class="m">POST</span>/accounts/settings <i>tracking numbers</i></li>
+            <li><span class="m">GET</span>/accounts/pools <i>public</i></li><li><span class="m">POST</span>/accounts/delegation <i>signed</i></li></ul></div>
+          <div class="box"><h3>accounts — payments <span class="faint" style="font-weight:500">(session)</span></h3><ul>
+            <li><span class="m">GET</span>/accounts/payees?q=</li><li><span class="m">GET</span>/accounts/receiving</li><li><span class="m">POST</span>/accounts/receiving · /receiving/address</li>
+            <li><span class="m">GET</span>/accounts/coins?rewardAddress=</li>
+            <li><span class="m">POST</span>/accounts/send/quote <i>to a person, an address, or one of your accounts → tx to sign</i></li><li><span class="m">POST</span>/accounts/send/submit <i>witnesses</i></li><li><span class="m">POST</span>/accounts/send/cancel</li>
+            <li><span class="m">GET</span>/accounts/activity</li><li><span class="m">POST</span>/accounts/move</li></ul></div>
+          <div class="box"><h3>assets — your tokens <span class="faint" style="font-weight:500">(session)</span></h3><ul>
+            <li><span class="m">GET</span>/assets/mine</li><li><span class="m">POST</span>/assets/mint <i>→ tx to sign</i></li><li><span class="m">POST</span>/assets/burn <i>→ tx to sign</i></li>
+            <li><span class="m">POST</span>/assets/submit <i>witnesses</i></li><li><span class="m">POST</span>/assets/cancel</li><li><span class="m">GET</span>/assets/fingerprint?unit= <i>public</i></li></ul></div>
+        </div>
+        <p>The operator API (<code>/v1/wallet/*</code>, <code>/v1/tx/send-ada|mint|send-tokens</code>, <code>/v1/policies</code>) needs a bearer API key compared in constant time; with no keys configured it answers 503 — it fails closed. <code>GET /v1/health</code> is open. Every write takes <code>?dryRun=1</code>. There is deliberately no "create wallet" route: a mnemonic in a response body ends up in a log.</p>
+      </section>
+
+      <!-- ===================================================================== -->
+      <section id="security">
+        <h2><small>11 · Security, line by line</small>What stops the obvious attacks.</h2>
+        <div class="table-box"><table class="data wide">
+          <thead><tr><th>Attack</th><th>What stops it</th></tr></thead>
+          <tbody>
+            <tr><td>Replaying a signature</td><td>Nonces are single use, consumed in the same step they are read; 5-minute expiry.</td></tr>
+            <tr><td>Reusing a signature on another site or network</td><td>Domain and network are in the signed message and checked against the challenge.</td></tr>
+            <tr><td>Using a login signature to link a wallet</td><td>The purpose is signed; a link needs purpose <code>link</code>.</td></tr>
+            <tr><td>Stolen database</td><td>Session ids and email codes are hashes; there are no keys to steal.</td></tr>
+            <tr><td>Cross-site request forgery</td><td>Cookies are <code>SameSite=Lax</code>; cookie-backed POSTs must be JSON and, when the browser says where they come from, same-origin.</td></tr>
+            <tr><td>Script injection</td><td>Content-Security-Policy <code>script-src 'self'</code>, no inline scripts (tested); anything that came from a person or the chain is written as text (<code>textContent</code>), never as HTML; <code>X-Frame-Options: DENY</code>.</td></tr>
+            <tr><td>Brute-forcing a code</td><td>5 attempts per code, 5 codes per email and 20 per client an hour.</td></tr>
+            <tr><td>Finding out who is a member</td><td>Identical answers for known and unknown emails, at sign-in and when paying.</td></tr>
+            <tr><td>Harvesting payment addresses</td><td>Revealed only inside a funded payer's transaction; expiry; per-payer and per-recipient limits.</td></tr>
+            <tr><td>Secrets in logs</td><td>The logger redacts configured secrets, keys named like mnemonic/seed/cbor/witness, any run of 24 words and any 400+ hex characters.</td></tr>
+            <tr><td>Touching mainnet by accident</td><td>Refused at startup unless <code>CARDAFIN_MAINNET_CONFIRM=I_UNDERSTAND_REAL_FUNDS</code>; re-checked before every submit.</td></tr>
+          </tbody>
+        </table></div>
+      </section>
+
+      <!-- ===================================================================== -->
+      <section id="tests">
+        <h2><small>12 · How it's tested</small>Everything runs on one laptop, offline, with no keys.</h2>
+        <div class="table-box"><table class="data wide">
+          <thead><tr><th>Layer</th><th>Command</th><th>What it checks</th></tr></thead>
+          <tbody>
+            <tr><td>Unit</td><td><code>npm test</code></td><td>756 tests, nothing installed: crypto against published vectors, every module's behaviour, the browser code against a fake DOM, the web wallet.</td></tr>
+            <tr><td>HTTP</td><td><code>npm run console:probe</code></td><td>Every page and route, and a real sign-in with a throwaway key — then the same signature replayed and refused.</td></tr>
+            <tr><td>Postgres</td><td><code>npm run test:postgres</code></td><td>The same storage contracts as SQLite, on a real throwaway Postgres (including two payers racing for one address).</td></tr>
+            <tr><td>Interop</td><td><code>npm run test:interop</code></td><td>Code we did not write: signatures from Emurgo's library log in; the web wallet's output is byte-identical to it; addresses and transactions agree with CML; SMTP over the real protocol.</td></tr>
+            <tr><td>Browser</td><td><code>npm run test:e2e</code></td><td>Chromium with the web wallet extension: sign-up, wallet login, connecting wallets, hidden funds, staking, paying a username, the explorer.</td></tr>
+            <tr><td>Production wiring</td><td><code>npm run smoke:serve</code></td><td>The real server with Postgres and SMTP, one sign-up over HTTP; dev pages must not be served.</td></tr>
+          </tbody>
+        </table></div>
+        <p>The <b>Cardafin Web Wallet</b> (<code>test-wallet/</code>) is a real CIP-30 Chrome extension — BIP-39, CIP-1852, CIP-8 and transaction signing written out — holding ten throwaway test wallets whose funds are placed on the test network on purpose: past the first 20 addresses, on change and enterprise addresses, at index 99, used-then-emptied. If wallet management misses any of it, a test fails.</p>
+      </section>
+
+      <!-- ===================================================================== -->
+      <section id="traps">
+        <h2><small>13 · Traps to look out for</small>Where it is easy to go wrong — each one is a test here.</h2>
+        <div class="traps">
+          <div class="trap"><b>CIP-30 does not hash the payload.</b><span>The bytes are signed as they are, with no external data. Add a hash step the wallet did not take and nothing verifies.</span></div>
+          <div class="trap"><b>The key is not in the signature.</b><span><code>signData</code> returns two CBOR blobs: COSE_Sign1 and COSE_Key. Parse both; check the key hashes to the address in the protected header.</span></div>
+          <div class="trap"><b>Sign with the stake address.</b><span>It identifies the account, not one address. A payment address in the header is a failure, not a fallback.</span></div>
+          <div class="trap"><b>Consume the nonce last.</b><span>Run the stateless checks first so garbage cannot burn a challenge; after that, one attempt per challenge.</span></div>
+          <div class="trap"><b>Enterprise addresses are invisible to a stake key.</b><span>No stake part, so no stake-address lookup finds them. You need the account public key and a walk along the chain.</span></div>
+          <div class="trap"><b>The gap limit is exact.</b><span>A gap of 19 unused addresses is crossed; 20 is not. "Used" means ever used — an emptied address still keeps the walk going.</span></div>
+          <div class="trap"><b>Wallets spread money over many addresses.</b><span>A fresh receive address per payment and change to the internal chain. A café wallet had 50 addresses in two weeks. Never assume one address per person.</span></div>
+          <div class="trap"><b>Min-ADA is everywhere.</b><span>Every output with tokens needs its own ADA, change included. Show it as locked, top up payment outputs, and never let token change fall below it.</span></div>
+          <div class="trap"><b>The fee depends on the signatures.</b><span>Size includes the witnesses you do not have yet: estimate ~101 bytes per signer, iterate until the fee settles, and send sub-min-ADA dust to the fee.</span></div>
+          <div class="trap"><b>Never a float.</b><span>Lovelace and token quantities are <code>bigint</code> end to end and decimal strings in JSON. <code>JSON.stringify</code> throws on bigint — convert on the way out.</span></div>
+          <div class="trap"><b>Tickers are not unique.</b><span>Anyone can mint a token called DRIP. The unit (policy id + name) is the identity; show the CIP-14 fingerprint so people can tell two apart.</span></div>
+          <div class="trap"><b>A base address is a window into a wallet.</b><span>Whoever you pay — or whoever pays you at it — can see every coin on that stake key. Receive on fresh enterprise addresses; pay from an everyday account.</span></div>
+          <div class="trap"><b>Don't leak membership.</b><span>Same answer for known and unknown emails. Never look an email up while someone types.</span></div>
+          <div class="trap"><b>Never merge accounts silently.</b><span>A credential already on another account is refused. Merging loses data; moving is a takeover.</span></div>
+          <div class="trap"><b>Mainnet wallet, testnet server.</b><span>Check the wallet's network id before asking it to sign, and say so in words a person understands.</span></div>
+          <div class="trap"><b>Refuse secrets unread.</b><span>If a field can receive a pasted recovery phrase or private key, someone will paste one. Detect the shape and refuse before storing or logging anything.</span></div>
+          <div class="trap"><b>The script is the policy's only key.</b><span>A policy id is a hash: from it, nobody can rebuild the script. Lose the script and nothing can ever be minted or burned under that policy again — keep it.</span></div>
+          <div class="trap"><b>A time-locked policy needs a time limit.</b><span>A <code>before</code> clause only passes if the transaction says when it stops being valid, no later than the lock. Forget the ttl and the mint is refused.</span></div>
+          <div class="trap"><b>One process, one challenge store.</b><span>In-memory nonces do not survive a restart or a second server. Behind a load balancer, put challenges in a shared store.</span></div>
+          <div class="trap"><b>An explorer can doxx.</b><span>Labels that join chain data to accounts turn a public explorer into a map of who owns what. Keep profile data out of it entirely.</span></div>
+        </div>
+      </section>
+
+      <!-- ===================================================================== -->
+      <section id="plan">
+        <h2><small>14 · Build your own: the plan</small>The order we built it in — and would again.</h2>
+        <p>Each step has a gate: it is not done until the tests named there pass. Nothing in steps 1–7 needs a network, a key or an account anywhere.</p>
+        <div class="plan">
+          <div class="phase"><span class="n">1</span><div><h3>A pure core</h3><p>Bigint amounts, bech32 and every address type, assets and units, CBOR, BLAKE2b, results instead of exceptions. No npm imports — enforce it with a test that greps the imports.</p><div class="gate">gate: published vectors (RFC 7693, RFC 8949, BIP-173, CIP-14) pass</div></div></div>
+          <div class="phase"><span class="n">2</span><div><h3>Ports, and memory adapters for all of them</h3><p>Interfaces for the database, mail, clock, logger, chain reads and submits. A deterministic in-memory implementation of each, so every later test runs in milliseconds.</p><div class="gate">gate: fingerprint the ports; a change is a deliberate diff</div></div></div>
+          <div class="phase"><span class="n">3</span><div><h3>Wallet login (identity)</h3><p>Challenge with domain, network, purpose, nonce, expiry; verify CIP-8 COSE_Sign1 against the stake address; single-use nonces. Build a CIP-30 web wallet extension alongside, so you can click through it.</p><div class="gate">gate: signatures from Emurgo's library verify; replay and cross-network replay refused</div></div></div>
+          <div class="phase"><span class="n">4</span><div><h3>Accounts and sessions, email first</h3><p>Accounts, credentials (email and wallet, one owner each), hashed sessions in a cookie, email codes with limits. Link and unlink with purpose-bound signatures. Run the store tests on SQLite and Postgres.</p><div class="gate">gate: one contract suite green on both databases</div></div></div>
+          <div class="phase"><span class="n">5</span><div><h3>Profiles</h3><p>Username rules (3–30 lowercase ASCII letters, digits and underscores, starting with a letter — no look-alike letters from other alphabets), a unique index so two people claiming one name at once cannot both get it, display names, and the small public view.</p></div></div>
+          <div class="phase"><span class="n">6</span><div><h3>Wallet management</h3><p>BIP32-Ed25519 public derivation and CIP-1852 addresses from an account key; discovery with the gap limit; stake state; a portfolio with locked min-ADA. Seed a fake chain with funds hidden in every awkward place.</p><div class="gate">gate: every hidden placement found; addresses agree with CML</div></div></div>
+          <div class="phase"><span class="n">7</span><div><h3>Transactions and payments</h3><p>Encode Conway transactions, build with exact fees and min-ADA, have the wallet sign (<code>signTx</code>), submit. Then the person-to-person layer: inboxes, one-time enterprise addresses, expiry, limits.</p><div class="gate">gate: the fake ledger accepts what the web wallet signs; CML decodes the same body</div></div></div>
+          <div class="phase"><span class="n">8</span><div><h3>The web, with no build step</h3><p>Plain pages and ES modules, one header, a strict CSP, text never HTML. Drive it end to end in Chromium with the web wallet loaded.</p><div class="gate">gate: e2e green; no inline scripts</div></div></div>
+          <div class="phase"><span class="n">9</span><div><h3>A real network</h3><p>Implement the same read ports against an indexer (Blockfrost, Koios or db-sync) and the submit port against a node or API. Nothing above the ports changes. Then a public testnet, then mainnet — behind an explicit confirmation.</p><div class="gate">gate: smoke on Preview before anything else</div></div></div>
+        </div>
+        <pre class="code"><span class="c"># see all of it run, from a clean clone — no install, no network, no key</span>
+git clone https://github.com/ajaygeorge91/cardafin &amp;&amp; cd cardafin
+npm test                 <span class="c"># 756 unit tests</span>
+npm run console          <span class="c"># the whole app on http://localhost:8787, over the test network</span>
+npm run wallet:install -- --chrome &lt;chrome&gt; --profile &lt;user-data-dir&gt;   <span class="c"># the web wallet</span>
+
+<span class="c"># production (today the operator API's settings are required too)</span>
+CARDAFIN_NETWORK=Preview BLOCKFROST_PROJECT_ID=… CARDAFIN_MNEMONIC="…" CARDAFIN_API_KEYS=… \
+DATABASE_URL=postgres://… SMTP_URL=smtp://… MAIL_FROM=… npm run serve</pre>
+      </section>
+
+      <!-- ===================================================================== -->
+      <section id="gaps">
+        <h2><small>15 · What isn't done</small>Said plainly, so you don't find it the hard way.</h2>
+        <div class="gaps">
+          <div class="gap"><b>!</b><p><b>Wallet management and the explorer read only the test network so far.</b> The real-network adapter for those ports (an indexer) is the next big piece; until then the production server answers 503 on those routes.</p></div>
+          <div class="gap"><b>!</b><p><b>Changing a pool on a real network</b> needs a certificate transaction the wallet signs; it works on the test network only.</p></div>
+          <div class="gap"><b>!</b><p><b>The operator API's Lucid adapter has not been run against Preview.</b> It is written against the pinned type definitions and its pure parts are tested offline.</p></div>
+          <div class="gap"><b>!</b><p><b>Real wallets</b> (Lace, Eternl, hardware) are tested through the standards and Emurgo's library, not yet by hand, one by one — in particular, that each signs with its stake address and shares account keys (CIP-104).</p></div>
+          <div class="gap"><b>!</b><p><b>The production server needs the operator API's settings</b> (a server mnemonic and a Blockfrost project) even to run only the profile app.</p></div>
+          <div class="gap"><b>!</b><p><b>Tokens:</b> a fungible token's ticker and decimals belong in the Cardano Token Registry (CIP-26) for other wallets to show them; cardafin puts them in the CIP-25 metadata, which not every wallet reads. Real wallets' willingness to sign for a policy key that no input needs is to be checked one by one.</p></div>
+          <div class="gap"><b>!</b><p><b>Planned modules:</b> networks (provider failover), Google sign-in, a phone app that holds a key behind Face ID. Challenges are in process memory — one server process.</p></div>
+        </div>
+      </section>
+    </article>
+  </div>
+
+  <section class="b-final">
+    <div class="wrap">
+      <h2>Check every line, then decide.</h2>
+      <div class="b-cta">
+        <a class="btn btn-primary" href="https://github.com/ajaygeorge91/cardafin">Read the code</a>
+        <a class="btn btn-ghost" href="/signin">Or just use it</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="wrap">
+    <span>cardafin · open source, Apache 2.0</span>
+    <nav aria-label="Footer"><a href="/build" aria-current="page">How it's built</a><a href="/help">Help</a><a href="/explorer">Explorer</a></nav>
+  </div>
+</footer>
+<script type="module" src="/nav.mjs"></script>
+</body>
+</html>

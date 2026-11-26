@@ -1,0 +1,25 @@
+{
+  "draftId": "profile-plan",
+  "savedAt": "2026-11-20T17:30:00.000Z",
+  "answers": {
+    "nft-meaning": {
+      "choice": "later",
+      "note": "Parked: the username NFT is getting too complicated. Revisit after the profile is built."
+    },
+    "nft-cost": {
+      "choice": "not-now",
+      "note": "No free NFTs for now: too costly. Maybe after Hydra, if issuing can be free of ADA."
+    },
+    "wallet-signup": {
+      "choice": "email-first",
+      "note": "Email is the anchor (also for communication). Wallet sign-in without a profile: tell the user, create the profile with email, then attach the wallet. Accept that some hardcore Web3 users may leave."
+    },
+    "username-change": {
+      "note": "Not decided. Minimum length is 10 characters for now, standard character rules."
+    },
+    "sessions": {
+      "choice": "cookie-db",
+      "note": "Cookies + database are fine; no JWT needed. Be ready for a mobile app that holds the private key behind Face ID / PIN and signs logins."
+    }
+  }
+}

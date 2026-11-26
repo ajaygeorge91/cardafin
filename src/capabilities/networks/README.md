@@ -38,8 +38,7 @@ more than 10 requests land in any one-second window of the fake clock.
 `src/capabilities/networks/`, and `npm run console:probe` shows every `networks`
 route answering 200 instead of 501.
 
-To watch it work: `npm run console` and the **networks** panel at
-http://localhost:8787/console.
+To watch it work: `npm run console:probe` lists its routes and what they answer.
 
 
 See `../README.md` for the rules every module keeps.

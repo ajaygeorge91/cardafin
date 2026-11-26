@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1456f0">
+<title>Send · cardafin</title>
+<link rel="icon" href="/mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/site.css">
+<style>
+  main.page { display: grid; gap: 20px; max-width: 720px; }
+  .page-head { margin-bottom: 0; }
+  .crumb { margin-bottom: -12px; }
+  form.card { display: grid; gap: 24px; }
+  .step-label { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 8px; font-size: 14px; font-weight: 600; }
+  .step-label a, .step-label .faint { font-weight: 500; }
+  .step-label a { color: var(--blue); }
+  .step-label a:hover { text-decoration: underline; }
+  .to-box { position: relative; }
+  .suggest { position: absolute; left: 0; right: 0; top: calc(100% + 6px); z-index: 5; display: grid; gap: 2px; padding: 6px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow-pop); }
+  .suggest button { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 6px 10px; border-radius: 8px; border: 0; background: none; color: var(--text); text-align: left; }
+  .suggest button:hover, .suggest button:focus { background: var(--tint); outline: none; }
+  .suggest button:disabled { color: var(--muted); cursor: default; }
+  .av { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; color: var(--blue); background: var(--blue-bg); flex: none; }
+  .av.email, .av.addr { border-radius: 8px; background: var(--tint); color: var(--muted); border: 1px solid var(--line); }
+  .suggest small, .chosen small, .review .who small { display: block; color: var(--muted); font-size: 13px; }
+  .chosen { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 10px; background: var(--tint); border: 1px solid var(--line); }
+  .chosen b { display: block; font-weight: 600; }
+  .chosen .x { margin-left: auto; }
+  .hint-line { font-size: 13px; color: var(--muted); margin-top: 8px; }
+  .hint-line a { color: var(--blue); }
+  .assets { display: grid; gap: 8px; }
+  .assets:empty { display: none; }
+  .asset-row { display: grid; grid-template-columns: 36px 1fr 160px auto; gap: 12px; align-items: center; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); }
+  .asset-row .what { min-width: 0; }
+  .asset-row b { display: block; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .asset-row small { color: var(--muted); font-size: 13px; }
+  .asset-row .input { min-height: 44px; text-align: right; font-variant-numeric: tabular-nums; }
+  .rm { min-height: 44px; padding: 0 8px; border: 0; background: none; color: var(--muted); font-size: 14px; font-weight: 600; }
+  .rm:hover { color: var(--red); }
+  @media (max-width: 560px) { .asset-row { grid-template-columns: 36px 1fr auto; } .asset-row .input { grid-column: 1 / -1; grid-row: 2; } }
+  #add-asset { margin-top: 8px; }
+  select.input { min-height: 48px; }
+  textarea.input { min-height: 72px; resize: vertical; }
+  .actions-row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+  .review { display: grid; gap: 16px; }
+  .review .who { display: flex; align-items: center; gap: 14px; }
+  .review .who .av { width: 48px; height: 48px; font-size: 20px; }
+  .review .who b { font-size: 20px; font-weight: 700; display: block; }
+  .gets { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  .gets-row { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-top: 1px solid var(--line); font-weight: 600; }
+  .gets-row:first-child { border-top: 0; }
+  .gets-row .grow { flex: 1; min-width: 0; }
+  .gets-row b { font-variant-numeric: tabular-nums; }
+  .lines { display: grid; gap: 6px; font-size: 14px; }
+  .lines div { display: flex; justify-content: space-between; gap: 10px; color: var(--muted); }
+  .lines span:last-child { color: var(--text); font-variant-numeric: tabular-nums; }
+  .clock { font-size: 13px; color: var(--muted); }
+  .done { text-align: center; display: grid; gap: 10px; justify-items: center; padding: 36px 24px; }
+  .done h2 { font-size: 26px; font-weight: 700; letter-spacing: -.02em; }
+  .done code { font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
+  .coin-picker { margin-top: 10px; }
+  .coin-picker summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; color: var(--blue); font-size: 14px; font-weight: 600; }
+  .coins { display: grid; gap: 6px; max-height: 280px; overflow: auto; }
+  .coin-row { display: grid; grid-template-columns: 20px 1fr auto; gap: 10px; align-items: center; min-height: 44px; padding: 6px 12px; border-radius: 8px; border: 1px solid var(--line); cursor: pointer; font-size: 13px; }
+  .coin-row input { width: 16px; height: 16px; accent-color: var(--blue); }
+  .coin-row .mono { color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; }
+  .coin-row b { font-variant-numeric: tabular-nums; font-weight: 600; }
+  .seg { display: inline-flex; flex-wrap: wrap; padding: 3px; border-radius: 10px; background: var(--page); border: 1px solid var(--line); justify-self: start; }
+  .seg button { min-height: 38px; border: 0; background: none; color: var(--muted); font-weight: 600; font-size: 14px; padding: 0 14px; border-radius: 8px; }
+  .seg button.on { background: var(--surface); color: var(--text); box-shadow: 0 0 0 1px var(--line-2); }
+</style>
+</head>
+<body>
+<header class="nav">
+  <div class="wrap nav-row">
+    <a class="brand" href="/"><img src="/mark.svg" alt="">cardafin</a>
+    <nav class="nav-links" aria-label="Main"><a href="/profile">Profile</a><a href="/wallets" aria-current="page">Wallets</a><a href="/explorer">Explorer</a><a href="/help">Help</a></nav>
+    <div class="nav-actions" data-nav-actions>
+      <a class="btn btn-quiet" href="/signin" data-signed-out>Sign in</a>
+      <a class="btn btn-primary" href="/signin" data-signed-out>Create profile</a>
+      <a class="me-chip" href="/profile" data-signed-in hidden><span class="avatar sm" data-me-initial>·</span><span data-me-name>Your profile</span></a>
+    </div>
+  </div>
+</header>
+
+<main class="wrap page" id="main" hidden>
+  <a class="crumb" href="/wallets" id="back">← Wallets</a>
+  <div class="page-head">
+    <div>
+      <h1 class="page-title">Send</h1>
+      <p>To a username, an email or an address. Your wallet signs.</p>
+    </div>
+  </div>
+
+  <form id="form" class="card" autocomplete="off">
+    <div class="seg" id="mode" role="tablist"><button type="button" role="tab" data-mode="person" class="on">To someone</button><button type="button" role="tab" data-mode="own">Between my accounts</button></div>
+    <div>
+      <div class="step-label"><span>To</span></div>
+      <select class="input" id="to-own" aria-label="To which of your accounts" hidden></select>
+      <div class="to-box" id="to-box">
+        <input class="input" id="to" placeholder="@username, email or address" aria-label="Who to pay" spellcheck="false">
+        <div class="suggest" id="suggest" hidden></div>
+      </div>
+      <div class="chosen" id="chosen" hidden></div>
+      <p class="hint-line" id="to-hint">By username or email, it arrives at a one-time address only they know. <a href="/help#privacy">Why</a></p>
+    </div>
+
+    <div>
+      <div class="step-label"><span>From</span></div>
+      <select class="input" id="from" aria-label="Pay from"></select>
+      <p class="hint-line" id="from-hint"></p>
+      <div id="sign-status"></div>
+      <details class="coin-picker" id="coin-picker">
+        <summary>Choose which coins to spend</summary>
+        <p class="hint-line" style="margin:0 0 8px">Tick none and cardafin picks.</p>
+        <div class="coins" id="coins"></div>
+      </details>
+    </div>
+
+    <div>
+      <div class="step-label"><span>What</span><a href="/help#faq">Why tokens travel with some ADA</a></div>
+      <div class="assets" id="assets"></div>
+      <p class="hint-line" id="assets-none" hidden>This account holds nothing to send.</p>
+      <select class="input" id="add-asset" aria-label="Choose an asset"></select>
+      <p class="hint-line" id="assets-empty" hidden>Pick an asset, then the amount.</p>
+    </div>
+
+    <div>
+      <div class="step-label"><span>Note <span class="faint">· optional, private, never on chain</span></span></div>
+      <textarea class="input" id="note" maxlength="280" placeholder="What it's for"></textarea>
+    </div>
+
+    <div class="actions-row"><button class="btn btn-primary btn-lg" type="submit" id="review-btn">Review</button><p class="error-text" id="form-error" role="alert"></p></div>
+  </form>
+
+  <section class="card review" id="review" hidden>
+    <div class="who" id="review-who"></div>
+    <div>
+      <div class="step-label"><span>They receive</span></div>
+      <div class="gets" id="review-gets"></div>
+    </div>
+    <div class="lines" id="review-lines"></div>
+    <p class="notice good" id="review-private" hidden>Arrives at a one-time address only they know.</p>
+    <div class="notice warn" id="review-warning" hidden><div></div></div>
+    <div class="actions-row">
+      <button class="btn btn-primary btn-lg" type="button" id="sign">Sign in your wallet</button>
+      <button class="btn btn-quiet" type="button" id="cancel">Change something</button>
+      <span class="clock" id="clock"></span>
+    </div>
+    <p class="error-text" id="sign-error" role="alert"></p>
+    <div id="elsewhere"></div>
+  </section>
+
+  <section class="card done" id="done" hidden>
+    <h2 id="done-title">Sent</h2>
+    <p class="muted" id="done-text"></p>
+    <code id="done-tx"></code>
+    <div class="actions-row" style="justify-content:center;margin-top:8px"><a class="btn btn-primary" href="/send">Send another</a><a class="btn btn-ghost" href="/wallets">Your wallets</a></div>
+  </section>
+</main>
+<div class="toast" id="toast" role="status"></div>
+<script type="module" src="/send.mjs"></script>
+<script type="module" src="/nav.mjs"></script>
+</body>
+</html>

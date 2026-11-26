@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Cardafin Web Wallet — approve</title>
+<link rel="stylesheet" href="wallet.css">
+</head>
+<body>
+<header>
+  <img src="../icons/48.png" alt="">
+  <h1>Cardafin Web Wallet</h1>
+  <span class="badge" id="network-badge">TESTNET</span>
+</header>
+<main>
+  <p class="error" id="gone" hidden>This request is no longer waiting. You can close this window.</p>
+
+  <section id="connect" hidden>
+    <div class="card">
+      <h2>Connection request</h2>
+      <p class="origin" id="connect-origin"></p>
+      <p class="muted">wants to see your wallet's addresses and ask you to sign messages. It cannot sign anything without asking you each time.</p>
+      <div class="field" id="connect-account" hidden><span id="connect-as">As</span><code id="connect-address"></code></div>
+      <label class="share" id="connect-keys" hidden>
+        <input type="checkbox" id="connect-keys-check" checked>
+        <span><b>Also share the public keys of this wallet's accounts</b> <span id="connect-keys-list"></span><br>
+        <span class="muted">With them the site sees every address of these accounts and what they hold. They <b>cannot</b> sign or move anything.</span></span>
+      </label>
+    </div>
+    <div id="connect-setup" hidden></div>
+    <div class="actions">
+      <button id="connect-reject" type="button">Reject</button>
+      <button id="connect-approve" class="primary" type="button">Connect</button>
+    </div>
+  </section>
+
+  <section id="account-key" hidden>
+    <div class="card">
+      <h2>Account key request</h2>
+      <p class="origin" id="key-origin"></p>
+      <p class="muted">asks for the <b>public key</b> of this account:</p>
+      <div class="field"><span>Account</span><code id="key-account"></code></div>
+      <div class="field"><span>Stake address</span><code id="key-stake"></code></div>
+      <p class="warn">With it, the site can list every address of this account — receive, change and enterprise — and see what they hold. It <b>cannot</b> sign or move anything. Share it only with sites you trust with that view.</p>
+    </div>
+    <div class="actions">
+      <button id="key-reject" type="button">Reject</button>
+      <button id="key-approve" class="primary" type="button">Share account key</button>
+    </div>
+  </section>
+
+  <section id="account-keys" hidden>
+    <div class="card">
+      <h2>Account keys request</h2>
+      <p class="origin" id="keys-origin"></p>
+      <p class="muted">asks for the <b>public keys</b> of every account in <b id="keys-wallet"></b>:</p>
+      <ul class="key-list" id="keys-list"></ul>
+      <p class="warn">With them, the site can list every address of these accounts — receive, change and enterprise — and see what they hold. It <b>cannot</b> sign or move anything. Share them only with sites you trust with that view.</p>
+    </div>
+    <div class="actions">
+      <button id="keys-reject" type="button">Reject</button>
+      <button id="keys-approve" class="primary" type="button">Share account keys</button>
+    </div>
+  </section>
+
+  <section id="sign-tx" hidden>
+    <div class="card">
+      <h2>Transaction to sign</h2>
+      <p class="origin" id="tx-origin"></p>
+      <p class="muted">asks you to sign a transaction from <b id="tx-wallet"></b>. It moves real value on this network:</p>
+      <ul class="tx-outs" id="tx-outputs"></ul>
+      <div class="field" id="tx-mint-field" hidden><span>Creates or destroys tokens</span><ul class="tx-outs" id="tx-mint"></ul></div>
+      <div class="field"><span>Network fee</span><code id="tx-fee"></code></div>
+      <div class="field"><span>Signed with</span><code id="tx-keys"></code></div>
+      <p class="warn">Check who gets what. Once signed and submitted, it cannot be undone.</p>
+    </div>
+    <div class="actions">
+      <button id="tx-reject" type="button">Reject</button>
+      <button id="tx-approve" class="primary" type="button">Sign transaction</button>
+    </div>
+  </section>
+
+  <section id="sign" hidden>
+    <div class="card">
+      <h2>Signature request</h2>
+      <p class="origin" id="sign-origin"></p>
+      <p class="muted">asks you to sign this message:</p>
+      <pre class="message" id="sign-message"></pre>
+      <div class="field"><span id="sign-address-label">With</span><code id="sign-address"></code></div>
+      <div class="field" id="sign-path-field" hidden><span>Key</span><code id="sign-path"></code></div>
+      <p class="muted">Signing a message proves you hold this key. It is not a transaction and cannot move funds.</p>
+    </div>
+    <div class="actions">
+      <button id="sign-reject" type="button">Reject</button>
+      <button id="sign-approve" class="primary" type="button">Sign</button>
+    </div>
+  </section>
+</main>
+<script type="module" src="approve.js"></script>
+</body>
+</html>

@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Cardafin Web Wallet</title>
+<link rel="stylesheet" href="wallet.css">
+</head>
+<body class="popup">
+<header>
+  <img src="../icons/48.png" alt="">
+  <h1>Cardafin Web Wallet</h1>
+  <span class="badge" id="network-badge">TESTNET</span>
+</header>
+<nav class="tabs" id="tabs" role="tablist" hidden>
+  <button type="button" role="tab" data-view="home">Wallet</button>
+  <button type="button" role="tab" data-view="wallets">All wallets</button>
+  <button type="button" role="tab" data-view="settings">Settings</button>
+  <span class="tab-ink" id="tab-ink" aria-hidden="true"></span>
+</nav>
+<main id="main">
+  <!-- No wallet yet: only the way to add one. -->
+  <section id="empty" hidden></section>
+
+  <!-- The wallet in use: which one, which account, its addresses. -->
+  <section id="home" class="panel" hidden>
+    <button class="current" id="current" type="button" title="See every wallet and switch">
+      <span id="current-avatar"></span>
+      <span class="grow"><b id="current-name"></b><small id="current-kind"></small></span>
+      <span class="chev">Switch ›</span>
+    </button>
+    <div class="accounts" id="accounts"></div>
+    <div class="card" id="account-card">
+      <div class="row between"><h2 id="account-title">Account 0</h2><code class="path" id="account-path"></code></div>
+      <div class="addr"><span>Receive</span><code id="payment-address"></code><span id="copy-payment"></span></div>
+      <div class="addr"><span>Stake · signs you in</span><code id="reward-address"></code><span id="copy-reward"></span></div>
+      <details id="key-details">
+        <summary>Account public key — share to let a site watch this account</summary>
+        <code id="account-xvk"></code>
+        <div class="row"><span id="copy-xvk"></span><span class="muted small">Read-only: it shows addresses, it cannot sign.</span></div>
+      </details>
+    </div>
+    <div class="card">
+      <div class="row between"><h2>Connected sites</h2><span class="muted small" id="sites-count"></span></div>
+      <ul id="sites"></ul>
+      <p class="muted small" id="no-sites">None yet. A site appears here once you approve it.</p>
+    </div>
+  </section>
+
+  <!-- Every wallet, every account: switch, rename, add, remove. -->
+  <section id="wallets" class="panel" hidden>
+    <div class="row between"><h2>Your wallets</h2><button id="to-add" class="primary small-btn" type="button">+ Add a wallet</button></div>
+    <div class="wallet-list" id="wallet-list"></div>
+  </section>
+
+  <!-- Adding one: reached from All wallets. -->
+  <section id="add" class="panel" hidden>
+    <button id="add-back" class="link back" type="button">‹ All wallets</button>
+    <div id="add-panel"></div>
+  </section>
+
+  <!-- Requests and network. -->
+  <section id="settings" class="panel" hidden>
+    <div class="card">
+      <h2>Network</h2>
+      <select id="network">
+        <option value="0">Testnet (id 0) — Preview, Preprod</option>
+        <option value="1">Mainnet (id 1)</option>
+      </select>
+      <p class="muted small">Changing it disconnects every site.</p>
+    </div>
+    <div class="card">
+      <h2>Recent requests</h2>
+      <ul id="activity"></ul>
+      <p class="muted small" id="no-activity">Nothing has been asked yet.</p>
+    </div>
+    <div class="card">
+      <h2>About</h2>
+      <p class="muted small">A CIP-30 Cardano wallet in your browser, for building and testing with cardafin: many wallets, many accounts each, real CIP-1852 keys. Keys are stored unencrypted in this browser profile — never use it for real money.</p>
+      <p class="muted small" id="version"></p>
+    </div>
+  </section>
+</main>
+<p class="toast" id="toast" role="alert" hidden></p>
+<script type="module" src="popup.js"></script>
+</body>
+</html>

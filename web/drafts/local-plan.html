@@ -1,0 +1,842 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>cardafin-local · draft · cardafin</title>
+<link rel="icon" href="../mark.svg">
+<style>
+  :root {
+    color-scheme: dark;
+    --night: #0b1c33; --deep: #081528; --panel: #112a45; --panel2: #15324f; --line: #27486a; --line2: #335a80;
+    --ice: #d3eaff; --muted: #9db8d3; --faint: #6f8dab;
+    --copper: #efb38c; --copper-bg: #3b2a20; --blue: #72bbec; --blue-bg: #15395a; --green: #6fd3a2; --green-bg: #17392c; --red: #f08a9c;
+    --mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-family: "Avenir Next", Avenir, system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 118px; }
+  body { margin: 0; background: var(--night); color: #f4f9ff; line-height: 1.5; }
+  a { color: inherit; }
+  h1, h2, h3, h4, p { margin: 0; }
+  code, .mono { font-family: var(--mono); font-size: .9em; color: var(--ice); }
+  .wrap { width: min(100% - 40px, 1120px); margin-inline: auto; }
+  [hidden] { display: none !important; }
+
+  /* top bar */
+  .bar { position: sticky; top: 0; z-index: 10; background: #0b1c33ee; backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+  .bar-row { display: flex; align-items: center; gap: 14px; height: 60px; }
+  .back { color: var(--muted); text-decoration: none; font-weight: 600; font-size: 14px; }
+  .back:hover { color: #fff; }
+  .bar-title { font-weight: 750; letter-spacing: -.01em; }
+  .chip { font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--line2); color: var(--muted); white-space: nowrap; }
+  .chip.copper { background: var(--copper-bg); border-color: #7a5238; color: var(--copper); }
+  .chip.green { background: var(--green-bg); border-color: #2f7656; color: var(--green); }
+  .chip.blue { background: var(--blue-bg); border-color: #2f6a99; color: var(--blue); }
+  .spacer { flex: 1; }
+  .progress { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
+  .dots { display: flex; gap: 4px; }
+  .dots i { width: 9px; height: 9px; border-radius: 50%; background: #1d3b5c; border: 1px solid var(--line2); }
+  .dots i.on { background: var(--copper); border-color: var(--copper); }
+  button { font: inherit; cursor: pointer; }
+  .btn { border-radius: 9px; padding: 8px 14px; font-weight: 700; font-size: 14px; border: 1px solid var(--line2); background: #1b3552; color: #f1f8ff; }
+  .btn:hover { background: #274868; }
+  .btn.primary { background: var(--copper); color: #252135; border-color: transparent; }
+  .btn.primary:hover { background: #ffd0ae; }
+  .btn:disabled { opacity: .5; cursor: default; }
+  .saved { font-size: 12px; color: var(--muted); max-width: 220px; text-align: right; }
+  @media (max-width: 700px) { .bar-row { height: auto; padding: 10px 0; flex-wrap: wrap; } .progress, .saved { display: none; } }
+  .tabs { display: flex; gap: 4px; overflow-x: auto; padding-bottom: 10px; scrollbar-width: none; }
+  .tabs a { text-decoration: none; font-size: 13px; font-weight: 650; color: var(--muted); padding: 6px 11px; border-radius: 8px; white-space: nowrap; }
+  .tabs a:hover { color: #fff; background: #15324f; }
+  .tabs a.active { color: #fff; background: var(--blue-bg); }
+
+  /* sections */
+  section { padding: 56px 0 8px; }
+  .eyebrow { font-size: 12px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--blue); margin-bottom: 8px; }
+  h2.title { font-size: clamp(28px, 3.4vw, 38px); letter-spacing: -.035em; line-height: 1.1; }
+  .intro { color: var(--muted); max-width: 700px; margin-top: 10px; font-size: 16px; }
+  .card { background: linear-gradient(165deg, var(--panel2), var(--panel)); border: 1px solid var(--line); border-radius: 16px; padding: 20px; }
+  .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  @media (max-width: 860px) { .grid2, .grid3 { grid-template-columns: 1fr; } }
+  .mt { margin-top: 26px; }
+  .note { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; border-radius: 12px; background: #0d2239; border: 1px solid var(--line); color: var(--muted); font-size: 14px; }
+  .note b { color: #fff; }
+  .note .icon { flex: none; width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; font-weight: 800; }
+  .note.warn .icon { background: var(--copper-bg); color: var(--copper); }
+  .note.info .icon { background: var(--blue-bg); color: var(--blue); }
+  .decide-link { display: inline-flex; align-items: center; gap: 6px; margin-top: 14px; font-size: 13px; font-weight: 700; color: var(--copper); text-decoration: none; }
+  .decide-link:hover { text-decoration: underline; }
+
+  /* hero */
+  .hero { display: grid; grid-template-columns: 1.1fr .9fr; gap: 40px; align-items: center; padding-top: 48px; }
+  @media (max-width: 860px) { .hero { grid-template-columns: 1fr; } }
+  .hero h1 { font-size: clamp(40px, 5.6vw, 64px); letter-spacing: -.05em; line-height: 1; }
+  .hero h1 em { font-style: normal; color: var(--blue); }
+  .hero .lede { color: var(--muted); font-size: 18px; margin-top: 18px; max-width: 560px; }
+  .points { list-style: none; padding: 0; margin: 24px 0 0; display: grid; gap: 12px; }
+  .points li { display: flex; gap: 12px; align-items: flex-start; }
+  .points .n { flex: none; width: 28px; height: 28px; border-radius: 9px; display: grid; place-items: center; font-weight: 800; font-size: 13px; background: var(--blue-bg); color: var(--blue); }
+  .points b { display: block; }
+  .points span { color: var(--muted); font-size: 14px; }
+
+  .profile { border-radius: 20px; padding: 22px; background: linear-gradient(160deg, #1a3d61, #10263f); border: 1px solid var(--line2); box-shadow: 0 30px 80px #02101fcc; }
+  .profile .head { display: flex; gap: 14px; align-items: center; }
+  .avatar { width: 56px; height: 56px; border-radius: 16px; display: grid; place-items: center; font-weight: 800; font-size: 22px; background: linear-gradient(135deg, var(--copper), #d98c6a); color: #2b1d17; }
+  .profile .name { font-size: 22px; font-weight: 800; letter-spacing: -.02em; }
+  .profile .email { color: var(--muted); font-size: 14px; }
+  .verified { color: var(--green); font-weight: 700; font-size: 12px; }
+  .methods { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+  .method { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 650; padding: 6px 10px; border-radius: 9px; background: #0d2239; border: 1px solid var(--line); }
+  .method.later { border-style: dashed; color: var(--faint); }
+  .method i { width: 8px; height: 8px; border-radius: 50%; background: var(--green); }
+  .method.later i { background: var(--faint); }
+  .holdings { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 16px; }
+  .holdings div { background: #0d2239; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+  .holdings b { display: block; font-size: 18px; }
+  .holdings span { font-size: 12px; color: var(--muted); }
+  .nft { display: flex; align-items: center; gap: 12px; margin-top: 14px; padding: 12px; border-radius: 12px; border: 1px solid #7a5238; background: linear-gradient(135deg, #3b2a20, #24314a); }
+  .nft .token { width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; font-weight: 800; background: var(--copper); color: #2b1d17; }
+  .nft small { color: var(--muted); display: block; font-size: 12px; }
+  .example { text-align: right; font-size: 11px; color: var(--faint); margin-top: 10px; }
+
+  /* hub */
+  .hub { display: grid; grid-template-columns: 1fr 1.2fr; gap: 26px; align-items: center; }
+  @media (max-width: 860px) { .hub { grid-template-columns: 1fr; } }
+  .hub svg { width: 100%; height: auto; }
+  .legend { display: grid; gap: 12px; }
+  .legend .row { display: flex; gap: 12px; align-items: flex-start; }
+  .legend .sw { flex: none; width: 14px; height: 14px; border-radius: 4px; margin-top: 4px; }
+  .legend p { color: var(--muted); font-size: 14px; }
+
+  /* flows */
+  .flow { display: grid; grid-template-columns: 1fr auto 1fr auto 1fr; gap: 10px; align-items: stretch; }
+  @media (max-width: 860px) { .flow { grid-template-columns: 1fr; } .flow .arrow { transform: rotate(90deg); } }
+  .arrow { align-self: center; color: var(--faint); font-size: 22px; text-align: center; }
+  .screen { border-radius: 14px; background: #0d2239; border: 1px solid var(--line); padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+  .screen .step { font-size: 11px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--faint); }
+  .screen h4 { font-size: 15px; }
+  .fake-input { border: 1px solid var(--line2); border-radius: 9px; padding: 9px 11px; font-family: var(--mono); font-size: 13px; color: var(--ice); background: #0a1b30; display: flex; justify-content: space-between; }
+  .fake-btn { border-radius: 9px; padding: 8px; text-align: center; font-weight: 700; font-size: 13px; background: var(--copper); color: #252135; }
+  .code-boxes { display: flex; gap: 6px; }
+  .code-boxes span { flex: 1; aspect-ratio: 1 / 1.15; display: grid; place-items: center; border-radius: 8px; border: 1px solid var(--line2); background: #0a1b30; font-family: var(--mono); font-size: 18px; font-weight: 700; }
+  .screen small { color: var(--muted); font-size: 12px; }
+  .ok { color: var(--green); }
+  .flow-title { display: flex; align-items: baseline; gap: 12px; margin: 30px 0 12px; }
+  .flow-title h3 { font-size: 19px; }
+  .flow-title span { color: var(--muted); font-size: 14px; }
+
+  /* rules */
+  .rule { display: flex; flex-direction: column; gap: 8px; }
+  .rule .num { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; font-weight: 800; background: var(--blue-bg); color: var(--blue); }
+  .rule h3 { font-size: 16px; }
+  .rule p { color: var(--muted); font-size: 14px; }
+  .rule .tag { margin-top: auto; align-self: flex-start; font-size: 11px; font-weight: 700; color: var(--green); background: var(--green-bg); border: 1px solid #2f7656; padding: 2px 8px; border-radius: 6px; }
+  .rule.important { border-color: #7a5238; }
+  .rule.important .num { background: var(--copper-bg); color: var(--copper); }
+
+  /* wallet tree */
+  .tree { display: grid; grid-template-columns: 180px 1fr; gap: 16px; align-items: center; }
+  @media (max-width: 860px) { .tree { grid-template-columns: 1fr; } }
+  .seed { border-radius: 14px; padding: 16px; background: #0d2239; border: 1px dashed var(--line2); text-align: center; }
+  .seed b { display: block; font-size: 15px; }
+  .seed small { color: var(--muted); }
+  .accounts { display: grid; gap: 12px; }
+  .account { display: grid; grid-template-columns: 210px 1fr; gap: 12px; align-items: center; }
+  @media (max-width: 860px) { .account { grid-template-columns: 1fr; } }
+  .stake { border-radius: 12px; padding: 10px 12px; border: 1px solid #2f6a99; background: var(--blue-bg); }
+  .stake.linked { border-color: var(--copper); box-shadow: 0 0 0 3px #efb38c22; }
+  .stake small { display: block; color: var(--muted); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; }
+  .stake .linkmark { float: right; font-size: 11px; font-weight: 800; color: var(--copper); }
+  .addrs { display: flex; flex-wrap: wrap; gap: 6px; }
+  .addrs span { font-family: var(--mono); font-size: 12px; padding: 5px 8px; border-radius: 7px; background: #0d2239; border: 1px solid var(--line); color: var(--muted); }
+  .addrs span.ent { border-style: dashed; }
+
+  .portfolio { display: grid; gap: 10px; }
+  .pf-row { display: grid; grid-template-columns: 1.3fr repeat(3, 1fr); gap: 10px; align-items: center; padding: 12px 14px; border-radius: 12px; background: #0d2239; border: 1px solid var(--line); font-size: 14px; }
+  .pf-row.total { background: linear-gradient(135deg, #1a3d61, #13304d); border-color: var(--line2); font-weight: 700; }
+  .pf-row .who { display: flex; gap: 10px; align-items: center; }
+  .pf-row .dot { width: 28px; height: 28px; border-radius: 9px; display: grid; place-items: center; font-size: 12px; font-weight: 800; color: #10263f; }
+  .pf-row small { color: var(--muted); display: block; font-size: 12px; font-weight: 500; }
+  .num-r { text-align: right; font-variant-numeric: tabular-nums; }
+
+  .testwallets { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+  @media (max-width: 860px) { .testwallets { grid-template-columns: repeat(2, 1fr); } }
+  .tw { border-radius: 14px; padding: 14px; background: #0d2239; border: 1px solid var(--line); display: flex; flex-direction: column; gap: 6px; }
+  .tw .dot { width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; font-weight: 800; color: #10263f; }
+  .tw b { font-size: 15px; }
+  .tw small { color: var(--muted); font-size: 12px; }
+
+  /* nft */
+  .resolve { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .resolve .node { padding: 10px 14px; border-radius: 12px; background: #0d2239; border: 1px solid var(--line); font-size: 14px; }
+  .resolve .node small { display: block; color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .08em; font-weight: 700; }
+  .resolve .node.hl { border-color: var(--copper); background: var(--copper-bg); }
+  .resolve .to { color: var(--faint); }
+  .model { position: relative; display: flex; flex-direction: column; gap: 12px; cursor: pointer; transition: border-color .15s, box-shadow .15s; }
+  .model:hover { border-color: var(--line2); }
+  .model.chosen { border-color: var(--copper); box-shadow: 0 0 0 3px #efb38c33; }
+  .model .letter { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; font-weight: 900; font-size: 18px; background: var(--blue-bg); color: var(--blue); }
+  .model.chosen .letter { background: var(--copper); color: #2b1d17; }
+  .model h3 { font-size: 19px; }
+  .model .story { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 13px; }
+  .model .story span { padding: 5px 9px; border-radius: 8px; background: #0d2239; border: 1px solid var(--line); }
+  .pros { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; font-size: 14px; }
+  .pros li { display: flex; gap: 8px; }
+  .pros .p { color: var(--green); font-weight: 800; }
+  .pros .c { color: var(--red); font-weight: 800; }
+  .pick { align-self: flex-start; }
+  .rec { font-size: 11px; font-weight: 800; color: #252135; background: var(--copper); padding: 2px 8px; border-radius: 6px; position: absolute; top: 18px; right: 18px; }
+
+  .calc { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items: center; }
+  @media (max-width: 860px) { .calc { grid-template-columns: 1fr; } }
+  .calc label { display: block; font-size: 13px; color: var(--muted); font-weight: 650; margin-bottom: 6px; }
+  .calc input[type=range] { width: 100%; accent-color: var(--copper); }
+  .calc .val { font-size: 15px; font-weight: 700; }
+  .calc .result { text-align: center; padding: 18px; border-radius: 14px; background: #0d2239; border: 1px solid var(--line); }
+  .calc .big { font-size: 40px; font-weight: 800; letter-spacing: -.03em; color: var(--copper); font-variant-numeric: tabular-nums; }
+  .calc .result small { color: var(--muted); display: block; }
+  .split { display: flex; height: 10px; border-radius: 99px; overflow: hidden; margin-top: 12px; }
+  .split i:first-child { background: var(--copper); }
+  .split i:last-child { background: var(--blue); }
+  .split-legend { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-top: 6px; }
+
+  /* database */
+  .db { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; align-items: stretch; }
+  @media (max-width: 860px) { .db { grid-template-columns: 1fr; } }
+  .db .card h3 { font-size: 17px; margin: 8px 0 6px; }
+  .db .card p { color: var(--muted); font-size: 14px; }
+  .db .cmd { margin-top: 10px; font-family: var(--mono); font-size: 12px; padding: 7px 10px; border-radius: 8px; background: #0a1b30; border: 1px solid var(--line); color: var(--ice); }
+  .contract { text-align: center; padding: 14px; border-radius: 14px; border: 1px dashed var(--line2); color: var(--muted); margin-bottom: 14px; }
+  .contract b { color: #fff; }
+  .tables { display: flex; flex-wrap: wrap; gap: 8px; }
+  .tables span { font-family: var(--mono); font-size: 12px; padding: 6px 10px; border-radius: 8px; background: #0d2239; border: 1px solid var(--line); }
+  .tables span.later { border-style: dashed; color: var(--faint); }
+
+  /* roadmap */
+  .road { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; counter-reset: phase; }
+  @media (max-width: 960px) { .road { grid-template-columns: repeat(2, 1fr); } }
+  .phase { position: relative; padding: 16px; border-radius: 14px; background: #0d2239; border: 1px solid var(--line); display: flex; flex-direction: column; gap: 8px; }
+  .phase .ph { font-size: 11px; font-weight: 800; letter-spacing: .1em; color: var(--faint); text-transform: uppercase; }
+  .phase h3 { font-size: 15px; }
+  .phase p { color: var(--muted); font-size: 13px; }
+  .phase.next { border-color: var(--copper); background: linear-gradient(160deg, #2c2a33, #0d2239); }
+  .phase.next .ph { color: var(--copper); }
+  .phase .click { margin-top: auto; font-size: 12px; color: var(--ice); border-top: 1px solid var(--line); padding-top: 8px; }
+
+  /* decisions */
+  .decision { display: grid; gap: 14px; scroll-margin-top: 120px; }
+  .decision + .decision { margin-top: 18px; }
+  .decision .dhead { display: flex; gap: 14px; align-items: flex-start; }
+  .decision .dnum { flex: none; width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center; font-weight: 800; background: var(--copper-bg); color: var(--copper); border: 1px solid #7a5238; }
+  .decision.answered .dnum { background: var(--green-bg); color: var(--green); border-color: #2f7656; }
+  .decision h3 { font-size: 19px; letter-spacing: -.01em; }
+  .decision .why { color: var(--muted); font-size: 14px; margin-top: 4px; }
+  .options { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+  .option { position: relative; display: flex; flex-direction: column; gap: 4px; padding: 14px; border-radius: 12px; background: #0d2239; border: 1px solid var(--line); cursor: pointer; transition: border-color .15s, background .15s; }
+  .option:hover { border-color: var(--line2); }
+  .option input { position: absolute; opacity: 0; pointer-events: none; }
+  .option b { font-size: 15px; }
+  .option span { color: var(--muted); font-size: 13px; }
+  .option .recommended { font-style: normal; order: -1; align-self: flex-start; margin-bottom: 2px; font-size: 10px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--copper); border: 1px solid #7a5238; padding: 1px 6px; border-radius: 5px; }
+  .option:has(input:checked) { border-color: var(--copper); background: linear-gradient(160deg, #2e2a33, #0d2239); box-shadow: 0 0 0 3px #efb38c26; }
+  .option:has(input:focus-visible) { outline: 2px solid var(--blue); outline-offset: 2px; }
+  textarea { width: 100%; min-height: 64px; resize: vertical; border-radius: 10px; border: 1px solid var(--line); background: #0a1b30; color: #f4f9ff; padding: 10px 12px; font: inherit; font-size: 14px; }
+  textarea::placeholder { color: var(--faint); }
+  .savebar { position: sticky; bottom: 16px; margin-top: 26px; display: flex; align-items: center; gap: 14px; padding: 14px 18px; border-radius: 14px; background: #13304dee; backdrop-filter: blur(8px); border: 1px solid var(--line2); box-shadow: 0 18px 50px #02101fcc; }
+  .savebar p { color: var(--muted); font-size: 14px; flex: 1; }
+  .savebar b { color: #fff; }
+  footer { color: var(--faint); font-size: 13px; padding: 60px 0 40px; }
+
+  .hero-mock { border-radius: 26px; padding: 18px; background: linear-gradient(160deg, #1a3d61, #10263f); border: 1px solid var(--line2); box-shadow: 0 30px 80px #02101fcc; max-width: 380px; justify-self: center; width: 100%; }
+  .bank { display: grid; gap: 12px; }
+  .bank .top { display: flex; align-items: center; gap: 12px; }
+  .bank .ic { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; font-size: 22px; background: #13304d; border: 2px solid var(--blue); }
+  .bank .top b { display: block; font-size: 17px; }
+  .bank .top small { color: var(--muted); font-size: 12.5px; }
+  .bank .bal { font-size: 38px; font-weight: 800; letter-spacing: -.03em; }
+  .bank .bal small { display: block; font-size: 13px; color: var(--muted); font-weight: 600; letter-spacing: 0; }
+  .bank .earn { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 14px; background: #2c2612; border: 1px solid #f2c94c66; color: #ffe49a; font-size: 14px; font-weight: 650; }
+  .bank .acts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .bank .acts span { text-align: center; padding: 11px; border-radius: 12px; font-weight: 750; font-size: 14px; background: var(--copper); color: #241d2b; }
+  .bank .acts span + span { background: #1b3552; color: #fff; border: 1px solid var(--line2); }
+  .bank .accts { display: grid; gap: 6px; }
+  .bank .accts div { display: flex; justify-content: space-between; padding: 10px 12px; border-radius: 12px; background: #0c2038; border: 1px solid var(--line); font-size: 14px; }
+  .bank .accts small { color: var(--faint); font-size: 11.5px; margin-left: 6px; }
+  .bank .found { padding: 10px 12px; border-radius: 12px; background: var(--green-bg); border: 1px solid #2f7656; color: #c9f3de; font-size: 13px; }
+  .pill-adv { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 750; color: var(--muted); }
+  .pill-adv i { width: 34px; height: 20px; border-radius: 99px; background: #1d3b5c; border: 1px solid var(--line2); position: relative; }
+  .pill-adv i::after { content: ""; position: absolute; left: 2px; top: 2px; width: 14px; height: 14px; border-radius: 50%; background: #cfe3f5; }
+  .pill-adv.on i { background: var(--copper); border-color: transparent; }
+  .pill-adv.on i::after { left: 16px; background: #241d2b; }
+  /* cost picture */
+  .cost { display: grid; grid-template-columns: 1.05fr .95fr; gap: 22px; align-items: center; }
+  @media (max-width: 900px) { .cost { grid-template-columns: 1fr; } }
+  .cost svg { width: 100%; height: auto; }
+  .cost svg text { fill: var(--ice); font-family: inherit; }
+  .answers { display: grid; gap: 10px; }
+  .answer { display: grid; grid-template-columns: 44px 1fr; gap: 12px; align-items: start; padding: 14px; border-radius: 14px; background: #0c2038; border: 1px solid var(--line); }
+  .answer .q { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; font-weight: 900; background: var(--blue-bg); color: var(--blue); font-size: 18px; }
+  .answer > div > b { display: block; font-size: 15.5px; }
+  .answer p { color: var(--muted); font-size: 14px; }
+  .calc2 { display: grid; grid-template-columns: 1.1fr .9fr; gap: 24px; align-items: center; }
+  @media (max-width: 860px) { .calc2 { grid-template-columns: 1fr; } }
+  .calc2 label.l { display: block; font-size: 13px; color: var(--muted); font-weight: 650; margin: 12px 0 6px; }
+  .calc2 input[type=range] { width: 100%; accent-color: var(--copper); }
+  .radio-row { display: flex; flex-wrap: wrap; gap: 6px; }
+  .radio-row label { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 999px; background: #0c2038; border: 1px solid var(--line2); font-weight: 700; font-size: 13px; cursor: pointer; }
+  .radio-row label:has(input:checked) { background: var(--copper); color: #241d2b; border-color: transparent; }
+  .radio-row input { display: none; }
+  .result2 { text-align: center; padding: 18px; border-radius: 16px; background: #0d2239; border: 1px solid var(--line); }
+  .result2 .big { font-size: 44px; font-weight: 800; color: var(--copper); letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+  .result2 small { display: block; color: var(--muted); }
+  .bar2 { display: flex; height: 10px; border-radius: 99px; overflow: hidden; margin-top: 12px; background: #0a1a2e; }
+  .bar2 i:first-child { background: var(--blue); }
+  .bar2 i:last-child { background: var(--copper); }
+  .setup { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 860px) { .setup { grid-template-columns: 1fr; } }
+  .setup .card h3 { font-size: 18px; margin: 6px 0 10px; }
+  .setup table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .setup td { padding: 8px 6px; border-bottom: 1px solid #1d3b5c80; vertical-align: top; }
+  .setup td:first-child { color: var(--muted); width: 42%; }
+  .setup .adv { border-color: #7a5238; }
+  /* modes */
+  .modes { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; align-items: start; }
+  @media (max-width: 900px) { .modes { grid-template-columns: 1fr; } }
+  .mode-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+  .mode-head h3 { font-size: 18px; }
+  .exp-list { display: grid; gap: 6px; font-size: 13px; }
+  .exp-list div { display: flex; justify-content: space-between; gap: 10px; padding: 8px 10px; border-radius: 9px; background: #0c2038; border: 1px solid var(--line); }
+  .exp-list code { font-size: 11.5px; color: var(--muted); }
+  .words { width: 100%; border-collapse: separate; border-spacing: 0 6px; font-size: 14px; }
+  .words td { padding: 10px 12px; background: #0c2038; }
+  .words td:first-child { border-radius: 10px 0 0 10px; font-weight: 700; }
+  .words td:last-child { border-radius: 0 10px 10px 0; color: var(--muted); }
+  .words td.arrow { width: 30px; color: var(--faint); text-align: center; padding: 0; }
+  .words th { text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: .1em; color: var(--faint); padding: 0 12px; }
+  /* certain */
+  .ladder { display: grid; gap: 10px; }
+  .rung { display: grid; grid-template-columns: 64px 1fr auto; gap: 14px; align-items: center; padding: 14px 16px; border-radius: 16px; background: #0c2038; border: 1px solid var(--line); }
+  .rung .c { width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; font-size: 26px; border: 3px solid; }
+  .rung.proven { border-color: #2f7656; } .rung.proven .c { background: var(--green-bg); border-color: var(--green); }
+  .rung.shared .c { background: var(--blue-bg); border-color: var(--blue); }
+  .rung.pasted .c { background: #2a2019; border-color: var(--copper); border-style: dashed; }
+  .rung.never { border-color: #7d3a4a; background: #2a1a24; } .rung.never .c { background: #3d1e27; border-color: var(--red); }
+  .rung b { font-size: 16px; display: block; }
+  .rung p { color: var(--muted); font-size: 14px; }
+  .rung .verdict { font-size: 12px; font-weight: 800; padding: 4px 10px; border-radius: 999px; white-space: nowrap; }
+  .verdict.yes { background: var(--green-bg); color: var(--green); }
+  .verdict.watch { background: var(--blue-bg); color: var(--blue); }
+  .verdict.no { background: #3d1e27; color: var(--red); }
+  .built { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  @media (max-width: 900px) { .built { grid-template-columns: 1fr; } }
+  .road6 { grid-template-columns: repeat(6, 1fr); }
+  @media (max-width: 960px) { .road6 { grid-template-columns: repeat(2, 1fr); } }
+  .built div { padding: 14px; border-radius: 14px; background: #0c2038; border: 1px solid #2f7656; }
+  .built b { display: block; margin-bottom: 4px; }
+  .built p { color: var(--muted); font-size: 13.5px; }
+  .built .done { font-size: 11px; font-weight: 800; color: var(--green); letter-spacing: .08em; text-transform: uppercase; }
+
+  .title { font-size: clamp(26px, 3.2vw, 36px); letter-spacing: -.035em; line-height: 1.1; }
+  .hero.single { grid-template-columns: 1fr; }
+  .notes { display: grid; gap: 10px; margin-top: 20px; }
+  .n2 { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 12px; padding: 14px 16px; border-radius: 14px; background: #0d2239; border: 1px solid var(--line); }
+  .n2 .k { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; font-weight: 800; font-size: 13px; background: var(--copper-bg); color: var(--copper); }
+  .n2 b { display: block; margin-bottom: 3px; }
+  .n2 p, .n2 li { color: var(--muted); font-size: 14.5px; }
+  .n2 ul { margin: 6px 0 0; padding-left: 18px; display: grid; gap: 4px; }
+  .cmp { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 18px; }
+  .cmp th { text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--faint); padding: 8px 10px; border-bottom: 1px solid var(--line); }
+  .cmp td { padding: 10px; border-bottom: 1px solid #1d3b5c80; color: var(--muted); vertical-align: top; }
+  .cmp td:first-child { color: #fff; font-weight: 650; }
+  .scroll-x { overflow-x: auto; }
+  .pillrow { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 16px; }
+  .pill { font-size: 12.5px; padding: 5px 11px; border-radius: 999px; background: #13304d; border: 1px solid var(--line2); color: var(--ice); }
+  .pill.built { background: var(--green-bg); border-color: #2f7656; color: var(--green); }
+  .pill.next { background: var(--copper-bg); border-color: #7a5238; color: var(--copper); }
+
+  .lsetup { border-radius: 22px; padding: 20px; background: linear-gradient(160deg, #1a3d61, #10263f); border: 1px solid var(--line2); box-shadow: 0 30px 80px #02101fcc; display: grid; gap: 14px; margin-top: 22px; }
+  .lsetup-top { display: flex; align-items: center; gap: 12px; }
+  .lsetup-top .logo { width: 36px; height: 36px; border-radius: 10px; background: #0b1c33; display: grid; place-items: center; font-weight: 900; color: var(--copper); border: 1px solid var(--line2); }
+  .lsetup-top b { font-size: 18px; }
+  .lsetup-top small { color: var(--muted); display: block; font-size: 12.5px; }
+  .lsetup h3 { font-size: 22px; letter-spacing: -.02em; }
+  .opts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  @media (max-width: 900px) { .opts { grid-template-columns: 1fr; } }
+  .opt { display: grid; gap: 8px; align-content: start; padding: 14px; border-radius: 16px; background: #0c2038; border: 1px solid var(--line); }
+  .opt.best { border-color: var(--copper); box-shadow: 0 0 0 3px #efb38c22; }
+  .opt .ic { font-size: 22px; }
+  .opt h4 { margin: 0; font-size: 15.5px; }
+  .opt p { color: var(--muted); font-size: 12.5px; }
+  .opt .fake { padding: 9px 11px; border-radius: 10px; background: #0a1a2e; border: 1px solid var(--line2); font-family: var(--mono); font-size: 11.5px; color: var(--faint); }
+  .opt .go { text-align: center; padding: 9px; border-radius: 10px; font-weight: 800; font-size: 13px; background: #1b3552; border: 1px solid var(--line2); }
+  .opt.best .go { background: var(--copper); color: #241d2b; border-color: transparent; }
+  .opt .meta { display: flex; flex-wrap: wrap; gap: 5px; }
+  .opt .meta span { font-size: 11px; padding: 2px 7px; border-radius: 999px; background: #13304d; border: 1px solid var(--line2); color: var(--ice); }
+  .progress-mock { display: grid; gap: 8px; padding: 14px; border-radius: 14px; background: #0c2038; border: 1px solid var(--line); font-size: 13px; }
+  .pbar { height: 8px; border-radius: 99px; background: #0a1a2e; overflow: hidden; }
+  .pbar i { display: block; height: 100%; background: linear-gradient(90deg, var(--blue), var(--green)); }
+  .prow { display: grid; grid-template-columns: 150px 1fr 90px; gap: 10px; align-items: center; color: var(--muted); }
+  .prow b { color: #fff; font-weight: 700; }
+  pre.code { margin: 14px 0 0; padding: 14px 16px; border-radius: 12px; background: #08172a; border: 1px solid var(--line); color: var(--ice); font-family: var(--mono); font-size: 12.5px; line-height: 1.6; overflow-x: auto; white-space: pre; }
+  pre.code .c { color: var(--faint); }
+  .pack { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-top: 18px; }
+  @media (max-width: 860px) { .pack { grid-template-columns: 1fr; } }
+  .pk { padding: 16px; border-radius: 16px; background: #0d2239; border: 1px solid var(--line); display: grid; gap: 8px; align-content: start; }
+  .pk.best { border-color: var(--copper); }
+  .pk h3 { font-size: 17px; }
+  .pk p, .pk li { color: var(--muted); font-size: 13.5px; }
+  .pk ul { margin: 0; padding-left: 18px; display: grid; gap: 3px; }
+  .pk .tag { justify-self: start; font-size: 11px; font-weight: 800; padding: 3px 9px; border-radius: 999px; background: var(--copper-bg); color: var(--copper); border: 1px solid #7a5238; }
+</style>
+</head>
+<body>
+
+<div class="bar">
+  <div class="wrap">
+    <div class="bar-row">
+      <a class="back" href="/drafts">← Drafts</a>
+      <span class="bar-title">cardafin-local</span>
+      <span class="chip copper" id="status-chip">Needs your decisions</span>
+      <span class="spacer"></span>
+      <span class="progress"><span class="dots" id="dots"></span><span id="progress-text">0 decided</span></span>
+      <span class="saved" id="saved"></span>
+      <button class="btn primary" id="save" type="button" disabled>Save answers</button>
+    </div>
+    <nav class="tabs" id="tabs"><a href="#first-run">First run</a><a href="#choices">The choices</a><a href="#packaging">Packaging</a><a href="#data">Data</a><a href="#code">What must change</a><a href="#decisions">Decisions</a></nav>
+  </div>
+</div>
+<main class="wrap">
+  <section id="top" class="hero single">
+    <div>
+      <div class="eyebrow">Draft · 21 Nov 2026 · notes</div>
+      <h1>cardafin-local: <em>start it, and it asks.</em></h1>
+      <p class="lede">The “Run it yourself” draft, made concrete. Start one thing. It opens a page that asks one question — where should I read the Cardano chain from? — and every answer is one click: paste a Blockfrost key, use Koios, download and run everything here, add full history, or just try it. Your profile, your wallets and your data stay on your machine.</p>
+      
+    </div>
+  </section>
+  
+  <section id="first-run">
+    <div class="eyebrow">The first screen</div>
+    <h2 class="title">“Where should I connect?”</h2>
+    <p class="intro">Six answers, each one click. The last one you choose is remembered; change it any time in Settings. Nothing is downloaded until you ask.</p>
+    
+<div class="lsetup" role="img" aria-label="The first screen of cardafin-local: where should I connect?">
+  <div class="lsetup-top"><span class="logo">c</span><div><b>cardafin-local</b><small>running on this computer · http://localhost:8787 · step 1 of 2</small></div></div>
+  <h3>Where should I read the Cardano chain from?</h3>
+  <div class="opts">
+    <div class="opt best"><span class="ic">🔑</span><h4>Blockfrost</h4><p>Paste a project key — free for small use. Ready in seconds. Blockfrost sees which addresses you look up.</p><span class="fake">preview1aBcD…  ✓ key works · Preview</span><div class="meta"><span>0 GB</span><span>seconds</span><span>a key</span></div><span class="go">Use Blockfrost</span></div>
+    <div class="opt"><span class="ic">🌐</span><h4>Koios</h4><p>A community-run API. No key, no sign-up; rate-limited.</p><div class="meta"><span>0 GB</span><span>seconds</span><span>no key</span></div><span class="go">Use Koios</span></div>
+    <div class="opt"><span class="ic">🖥️</span><h4>Everything on this computer</h4><p>Download and run a Cardano node with Ogmios and Kupo. Nobody sees your lookups. Fast start from a signed Mithril snapshot.</p><div class="meta"><span>Preview ≈ 15 GB</span><span>Mainnet ≈ 250 GB</span><span>~1–4 h</span></div><span class="go">Download and run</span></div>
+    <div class="opt"><span class="ic">🗄️</span><h4>Full history (for the explorer)</h4><p>Adds cardano-db-sync: every transaction in Postgres, restored from a published snapshot.</p><div class="meta"><span>Mainnet ≈ 500 GB+</span><span>hours</span><span>32 GB RAM</span></div><span class="go">Add full history</span></div>
+    <div class="opt"><span class="ic">🧪</span><h4>Just try it</h4><p>The built-in test network: ten test wallets, two weeks of history, nothing to download.</p><div class="meta"><span>0 GB</span><span>instant</span><span>fake ada</span></div><span class="go">Start with test ada</span></div>
+    <div class="opt"><span class="ic">↔️</span><h4>Another cardafin-local</h4><p>Point at one already running on your network (a home server).</p><span class="fake">http://homeserver.local:8787</span><span class="go">Connect</span></div>
+  </div>
+  <div class="progress-mock">
+    <b style="color:#fff">Everything on this computer · Preview</b>
+    <div class="prow"><b>Mithril snapshot</b><span class="pbar"><i style="width:100%"></i></span><span>✓ verified</span></div>
+    <div class="prow"><b>cardano-node</b><span class="pbar"><i style="width:92%"></i></span><span>92% synced</span></div>
+    <div class="prow"><b>Ogmios</b><span class="pbar"><i style="width:100%"></i></span><span>✓ running</span></div>
+    <div class="prow"><b>Kupo index</b><span class="pbar"><i style="width:64%"></i></span><span>64%</span></div>
+    <span class="muted small">You can use cardafin now: it reads from Blockfrost until your node catches up, then switches — if you gave a key. Otherwise it waits.</span>
+  </div>
+  <p class="example">Proposal — screens and numbers are illustrative</p>
+</div>
+
+  </section>
+
+  <section id="choices">
+    <div class="eyebrow">What each one means</div>
+    <h2 class="title">Speed, privacy, disk — pick your trade.</h2>
+    
+    <div class="scroll-x"><table class="cmp"><thead><tr><th>Choice</th><th>Ready in</th><th>Disk</th><th>Who sees your lookups</th><th>Good for</th></tr></thead><tbody><tr><td>Blockfrost key</td><td>seconds</td><td>0</td><td>Blockfrost</td><td>most people, to start</td></tr><tr><td>Koios</td><td>seconds</td><td>0</td><td>the Koios node you hit</td><td>no sign-up at all</td></tr><tr><td>Everything here (node + Ogmios + Kupo)</td><td>Preview: under an hour; Mainnet: hours with Mithril, days without</td><td>Preview ≈ 15 GB; Mainnet ≈ 250 GB (rough)</td><td>nobody</td><td>privacy, independence, no rate limits</td></tr><tr><td>+ Full history (db-sync)</td><td>hours from a snapshot</td><td>Mainnet ≈ 500 GB+, 32 GB RAM (rough)</td><td>nobody</td><td>the explorer over the whole chain</td></tr><tr><td>Test network</td><td>instant</td><td>0</td><td>nobody (it is fake)</td><td>trying it, demos, development</td></tr><tr><td>Another cardafin-local</td><td>seconds</td><td>0</td><td>that machine</td><td>a home server serving a family</td></tr></tbody></table></div><div class="notes"><div class="n2"><span class="k">1</span><div><b>Hybrid while the node syncs.</b><p>With a Blockfrost key as well, cardafin reads from Blockfrost until the local node and Kupo catch up, then switches — and says so.</p></div></div><div class="n2"><span class="k">2</span><div><b>Only what cardafin needs.</b><p>Kupo can index just the addresses and stake keys of your wallets (patterns added as you add wallets) instead of the whole chain — far less disk; “the whole chain” stays a choice for the explorer.</p></div></div><div class="n2"><span class="k">3</span><div><b>Numbers are rough.</b><p>Chain sizes grow every month; the setup page shows live estimates from the images it is about to pull.</p></div></div></div>
+  </section>
+
+  <section id="packaging">
+    <div class="eyebrow">How it ships</div>
+    <h2 class="title">An executable, a compose file, an app.</h2>
+    <p class="intro">Local-first means one thing to start. Four ways to get there — they can share one core: the same server, the same setup page.</p>
+    
+<div class="pack">
+  <div class="pk best"><span class="tag">Recommended first</span><h3>A. One executable, Docker optional</h3>
+    <ul><li><code>cardafin-local</code> for Linux, macOS and Windows — Node's single executable application (SEA) bundling the server, the web pages and SQLite.</li>
+    <li>Double-click or run it: it opens the setup page. Blockfrost, Koios and the test network need nothing else.</li>
+    <li>“Everything on this computer” uses Docker if it is installed; otherwise it downloads the official cardano-node, Ogmios and Kupo release binaries into <code>~/.cardafin</code> and runs them itself.</li></ul></div>
+  <div class="pk"><h3>B. docker compose, with profiles</h3>
+    <ul><li>One <code>compose.yaml</code>: the app always; <code>--profile chain</code> adds node, Ogmios, Kupo; <code>--profile history</code> adds Postgres and db-sync.</li>
+    <li>The setup page writes <code>.env</code> and runs <code>docker compose --profile … up -d</code> for you through the Docker socket.</li>
+    <li>Best for home servers and anyone who already lives in Docker.</li></ul></div>
+  <div class="pk"><h3>C. A desktop app</h3>
+    <ul><li>Tauri (small, Rust shell) around A: a window, a tray icon, start at login, signed installers (.dmg, .msi, .AppImage), auto-update.</li>
+    <li>Most “one click” for non-technical people; most to maintain.</li></ul></div>
+  <div class="pk"><h3>D. Home-server app stores</h3>
+    <ul><li>Umbrel, Start9, CasaOS: B packaged as an app — one click in their store, their backups, their updates.</li>
+    <li>Where the store already offers a Cardano node (check which do), cardafin could reuse it instead of running its own.</li></ul></div>
+</div>
+<pre class="code"><span class="c"># compose.yaml — a sketch; check current image names and tags before use</span>
+services:
+  cardafin:
+    image: ghcr.io/ajaygeorge91/cardafin-local:latest
+    ports: ["127.0.0.1:8787:8787"]          <span class="c"># this computer only, by default</span>
+    volumes: ["cardafin:/data"]              <span class="c"># SQLite, config, backups</span>
+    environment: { CARDAFIN_CHAIN: "${CARDAFIN_CHAIN:-blockfrost}" }
+
+  node:                                      <span class="c"># --profile chain</span>
+    profiles: ["chain"]
+    image: ghcr.io/intersectmbo/cardano-node
+    volumes: ["node-db:/data/db", "ipc:/ipc"]
+  ogmios:
+    profiles: ["chain"]
+    image: cardanosolutions/ogmios
+    volumes: ["ipc:/ipc"]
+  kupo:
+    profiles: ["chain"]
+    image: cardanosolutions/kupo
+    command: ["--node-socket", "/ipc/node.socket", "--match", "*", "--since", "origin", "--prune-utxo"]   <span class="c"># "*" = the whole chain; patterns for only your wallets are added at run time</span>
+    volumes: ["ipc:/ipc", "kupo-db:/db"]
+
+  postgres:                                  <span class="c"># --profile history</span>
+    profiles: ["history"]
+    image: postgres:16
+  db-sync:
+    profiles: ["history"]
+    image: ghcr.io/intersectmbo/cardano-db-sync
+
+volumes: { cardafin: {}, node-db: {}, ipc: {}, kupo-db: {} }</pre>
+<pre class="code"><span class="c"># the executable</span>
+$ cardafin-local
+cardafin-local 0.1 · open http://localhost:8787 to finish setting up
+$ cardafin-local status
+chain: local node (Preview) · synced 100% · Kupo 100% · 14.2 GB
+data:  ~/.cardafin/cardafin.sqlite · last backup 2 h ago
+$ cardafin-local backup ./cardafin-backup.tar   <span class="c"># profiles, wallets, settings — never a private key</span></pre>
+  </section>
+
+  <section id="data">
+    <div class="eyebrow">Your data, on your disk</div>
+    <h2 class="title">SQLite by default; Postgres when it earns its place.</h2>
+    
+    <div class="notes"><div class="n2"><span class="k">1</span><div><b>One file.</b><p>A single-user or family instance keeps profiles, wallets and payments in one SQLite file (<code>node:sqlite</code>, already tested against the same contracts as Postgres). Postgres only arrives with full history (db-sync needs it).</p></div></div><div class="n2"><span class="k">2</span><div><b>Backups are a button.</b><p>“Back up now” writes a tar of the database and settings; restore on another machine. There is no private key in it — cardafin never has one.</p></div></div><div class="n2"><span class="k">3</span><div><b>Email is optional.</b><p>Without SMTP, sign-in is by wallet only, with a clear warning: lose every wallet, lose the profile. With SMTP (any provider), email codes work as on the hosted site.</p></div></div><div class="n2"><span class="k">4</span><div><b>This computer only, by default.</b><p>It listens on 127.0.0.1. “Share on my network” is a switch, with a pairing code, for a home server; reaching it from the internet is left to a tunnel you choose.</p></div></div></div>
+  </section>
+
+  <section id="code">
+    <div class="eyebrow">In the code</div>
+    <h2 class="title">Five pieces of work, in order.</h2>
+    
+    <div class="notes"><div class="n2"><span class="k">1</span><div><b>A setup page and a config file.</b><p>First run writes <code>~/.cardafin/config.json</code> (chain, network, email); the server reads it instead of environment variables.</p></div></div><div class="n2"><span class="k">2</span><div><b>Chain adapters behind the existing ports.</b><p>Blockfrost, Koios, and Ogmios + Kupo (and later db-sync) for accounts, stake, asset names, submit and the explorer. Nothing above the ports changes.</p></div></div><div class="n2"><span class="k">3</span><div><b>No operator wallet required.</b><p>Today <code>npm run serve</code> refuses to start without a server mnemonic and a Blockfrost key. cardafin-local starts with neither.</p></div></div><div class="n2"><span class="k">4</span><div><b>A process supervisor.</b><p>Start, watch and stop node, Ogmios and Kupo (Docker or native binaries), show sync progress and disk, restart on crash, verify Mithril snapshots and downloaded binaries.</p></div></div><div class="n2"><span class="k">5</span><div><b>Builds.</b><p>The single executable per platform, the compose file, signed releases with checksums, an update check that asks before updating.</p></div></div></div>
+  </section>
+
+  <section id="decisions">
+    <div class="eyebrow">Decisions</div>
+    <h2 class="title">Your answers before building.</h2>
+    <p class="intro">Pick one option for each (the recommended one is marked) and add a note if you like. <b>Save answers</b> writes them into the project.</p>
+    <div id="decision-list" class="mt"></div>
+    <div class="savebar">
+      <p id="savebar-text">Nothing saved yet.</p>
+      <button class="btn primary" id="save2" type="button" disabled>Save answers</button>
+    </div>
+  </section>
+  <footer>Draft artifact · <code>web/drafts/local-plan.html</code> · answers saved to <code>docs/drafts/local-plan.answers.json</code></footer>
+</main>
+
+<script type="module">
+const DRAFT = 'local-plan';
+
+const DECISIONS = [
+  {
+    "id": "packaging",
+    "title": "What ships first",
+    "why": "Everything else can wrap it later.",
+    "options": [
+      {
+        "id": "exe-docker-optional",
+        "title": "One executable; Docker used if present",
+        "text": "Blockfrost, Koios and the test network need nothing else; the local chain uses Docker or downloaded binaries.",
+        "recommended": true
+      },
+      {
+        "id": "compose",
+        "title": "docker compose only",
+        "text": "Simplest to build; needs Docker for everything."
+      },
+      {
+        "id": "desktop",
+        "title": "A desktop app first",
+        "text": "Most one-click; slowest to ship."
+      }
+    ]
+  },
+  {
+    "id": "default-chain",
+    "title": "What the first screen suggests",
+    "why": "Most people want it working before they want it private.",
+    "options": [
+      {
+        "id": "blockfrost",
+        "title": "Blockfrost, with “everything here” right beside it",
+        "text": "Working in seconds; the private option one click away.",
+        "recommended": true
+      },
+      {
+        "id": "test",
+        "title": "The test network",
+        "text": "Nothing to set up; nothing real either."
+      },
+      {
+        "id": "local",
+        "title": "Everything on this computer",
+        "text": "Private by default; hours before it is useful on Mainnet."
+      }
+    ]
+  },
+  {
+    "id": "local-stack",
+    "title": "The local chain",
+    "why": "What “everything here” downloads.",
+    "options": [
+      {
+        "id": "node-ogmios-kupo",
+        "title": "cardano-node + Ogmios + Kupo, Mithril fast start",
+        "text": "Light for what cardafin asks; well known.",
+        "recommended": true
+      },
+      {
+        "id": "dolos",
+        "title": "Dolos",
+        "text": "Lighter; younger."
+      }
+    ]
+  },
+  {
+    "id": "kupo-scope",
+    "title": "How much Kupo indexes",
+    "why": "The whole chain, or only your wallets.",
+    "options": [
+      {
+        "id": "mine",
+        "title": "Only your wallets’ addresses and stake keys",
+        "text": "Far less disk; the explorer covers your own activity.",
+        "recommended": true
+      },
+      {
+        "id": "all",
+        "title": "The whole chain",
+        "text": "The explorer can show anything; much more disk."
+      }
+    ]
+  },
+  {
+    "id": "database",
+    "title": "The local database",
+    "why": "One person or a family does not need a database server.",
+    "options": [
+      {
+        "id": "sqlite",
+        "title": "SQLite, Postgres only for full history",
+        "text": "One file to back up.",
+        "recommended": true
+      },
+      {
+        "id": "postgres",
+        "title": "Postgres always",
+        "text": "The same as the hosted site."
+      }
+    ]
+  },
+  {
+    "id": "network",
+    "title": "The network it starts on",
+    "why": "Real money should be a deliberate step.",
+    "options": [
+      {
+        "id": "preview",
+        "title": "Preview, Mainnet after a confirmation",
+        "text": "As the server does today.",
+        "recommended": true
+      },
+      {
+        "id": "mainnet",
+        "title": "Mainnet",
+        "text": "For people who came for their real wallets."
+      }
+    ]
+  },
+  {
+    "id": "exposure",
+    "title": "Who can reach it",
+    "why": "A local app should not be on the internet by accident.",
+    "options": [
+      {
+        "id": "localhost",
+        "title": "This computer only; LAN with a pairing code",
+        "text": "Internet only through a tunnel you set up.",
+        "recommended": true
+      },
+      {
+        "id": "lan",
+        "title": "The local network by default",
+        "text": "Handy for a home server; open to anyone on the Wi-Fi."
+      }
+    ]
+  },
+  {
+    "id": "updates",
+    "title": "Updates",
+    "why": "It runs on your machine: you decide.",
+    "options": [
+      {
+        "id": "ask",
+        "title": "Check, and ask before updating",
+        "text": "Signed releases; release notes shown first.",
+        "recommended": true
+      },
+      {
+        "id": "auto",
+        "title": "Update automatically",
+        "text": "Always current; less control."
+      },
+      {
+        "id": "manual",
+        "title": "Never check",
+        "text": "Fully offline."
+      }
+    ]
+  }
+];
+
+const state = { answers: {}, saved: JSON.stringify({}), savedAt: undefined, file: undefined };
+const $ = (s) => document.querySelector(s);
+
+function render() {
+  const list = $('#decision-list');
+  list.replaceChildren();
+  DECISIONS.forEach((d, i) => {
+    const card = document.createElement('div');
+    card.className = 'card decision';
+    card.id = `d-${d.id}`;
+    card.innerHTML = `
+      <div class="dhead"><span class="dnum">${i + 1}</span><div><h3></h3><p class="why"></p></div></div>
+      <div class="options"></div>
+      <textarea placeholder="Anything to add? (optional)"></textarea>`;
+    card.querySelector('h3').textContent = d.title;
+    card.querySelector('.why').textContent = d.why;
+    const options = card.querySelector('.options');
+    for (const o of d.options) {
+      const label = document.createElement('label');
+      label.className = 'option';
+      label.innerHTML = `<input type="radio" name="${d.id}" value="${o.id}"><b></b><span></span>${o.recommended ? '<em class="recommended">Recommended</em>' : ''}`;
+      label.querySelector('b').textContent = o.title;
+      label.querySelector('span').textContent = o.text;
+      const input = label.querySelector('input');
+      input.checked = state.answers[d.id]?.choice === o.id;
+      input.addEventListener('change', () => choose(d.id, o.id));
+      options.append(label);
+    }
+    const note = card.querySelector('textarea');
+    note.value = state.answers[d.id]?.note ?? '';
+    note.addEventListener('input', () => {
+      state.answers[d.id] = { ...state.answers[d.id], note: note.value };
+      update();
+    });
+    list.append(card);
+  });
+  update();
+}
+
+function choose(id, choice) {
+  state.answers[id] = { ...state.answers[id], choice };
+  const radio = document.querySelector(`input[name="${id}"][value="${choice}"]`);
+  if (radio) radio.checked = true;
+  update();
+}
+
+function answeredCount() {
+  return DECISIONS.filter((d) => state.answers[d.id]?.choice).length;
+}
+
+function update() {
+  const n = answeredCount();
+  $('#dots').replaceChildren(...DECISIONS.map((d) => {
+    const dot = document.createElement('i');
+    dot.className = state.answers[d.id]?.choice ? 'on' : '';
+    dot.title = d.title;
+    return dot;
+  }));
+  $('#progress-text').textContent = `${n} of ${DECISIONS.length} decided`;
+  for (const d of DECISIONS) $(`#d-${d.id}`)?.classList.toggle('answered', Boolean(state.answers[d.id]?.choice));
+  const chip = $('#status-chip');
+  chip.textContent = n === DECISIONS.length ? 'All decided' : 'Needs your decisions';
+  chip.className = `chip ${n === DECISIONS.length ? 'green' : 'copper'}`;
+  const dirty = JSON.stringify(state.answers) !== state.saved;
+  $('#save').disabled = !dirty;
+  $('#save2').disabled = !dirty;
+  $('#saved').textContent = dirty ? 'Unsaved changes' : state.savedAt ? `Saved ${new Date(state.savedAt).toLocaleTimeString()}` : '';
+  $('#savebar-text').innerHTML = dirty
+    ? '<b>Unsaved changes.</b> Save to write them into the project.'
+    : state.savedAt
+      ? `<b>Saved</b> at ${new Date(state.savedAt).toLocaleTimeString()} to <code>${state.file ?? `docs/drafts/${DRAFT}.answers.json`}</code>.`
+      : 'Nothing saved yet.';
+  try { localStorage.setItem(`draft:${DRAFT}`, JSON.stringify(state.answers)); } catch {}
+}
+
+async function save() {
+  for (const b of [$('#save'), $('#save2')]) { b.disabled = true; b.textContent = 'Saving…'; }
+  try {
+    const res = await fetch(`/drafts/api/answers/${DRAFT}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ answers: state.answers }),
+    });
+    const body = await res.json();
+    if (!res.ok) throw new Error(body.error?.message ?? res.status);
+    state.saved = JSON.stringify(state.answers);
+    state.savedAt = body.savedAt;
+    state.file = body.file;
+  } catch (error) {
+    $('#saved').textContent = `Not saved: ${error.message}`;
+  } finally {
+    for (const b of [$('#save'), $('#save2')]) b.textContent = 'Save answers';
+    update();
+  }
+}
+
+$('#save').addEventListener('click', save);
+$('#save2').addEventListener('click', save);
+document.addEventListener('keydown', (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key === 's') { e.preventDefault(); if (!$('#save').disabled) save(); }
+});
+
+
+
+
+
+// section tabs follow the scroll
+const tabs = [...document.querySelectorAll('#tabs a')];
+const observer = new IntersectionObserver((entries) => {
+  for (const entry of entries) {
+    if (entry.isIntersecting) {
+      for (const t of tabs) t.classList.toggle('active', t.getAttribute('href') === `#${entry.target.id}`);
+    }
+  }
+}, { rootMargin: '-40% 0px -55% 0px' });
+for (const s of document.querySelectorAll('main section')) observer.observe(s);
+
+// saved answers first; unsaved edits from this browser on top
+try {
+  const res = await fetch(`/drafts/api/answers/${DRAFT}`);
+  if (res.ok) {
+    const body = await res.json();
+    state.answers = body.answers ?? {};
+    state.saved = JSON.stringify(state.answers);
+    state.savedAt = body.savedAt;
+  }
+} catch {}
+try {
+  const local = JSON.parse(localStorage.getItem(`draft:${DRAFT}`) ?? 'null');
+  if (local && typeof local === 'object') state.answers = local;
+} catch {}
+render();
+</script>
+</body>
+</html>

@@ -1,0 +1,28 @@
+{
+  "draftId": "wallets-plan",
+  "savedAt": "2026-11-20T19:36:28.750Z",
+  "answers": {
+    "entries": {
+      "choice": "grouped"
+    },
+    "key-source": {
+      "choice": "connect-and-paste"
+    },
+    "phrase-entry": {
+      "choice": "never"
+    },
+    "depth": {
+      "choice": "cap-200",
+      "note": "100 per account (also want to decide on next step how much change address and ennterprice address combo"
+    },
+    "watch-only": {
+      "choice": "yes"
+    },
+    "discovery": {
+      "choice": "all-at-once"
+    },
+    "roles": {
+      "choice": "presets-and-own"
+    }
+  }
+}

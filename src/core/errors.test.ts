@@ -49,5 +49,6 @@ test("fail builds an Err of CardafinError", () => {
 test("ERROR_CODES lists every code exactly once", () => {
   assert.equal(new Set(ERROR_CODES).size, ERROR_CODES.length);
   assert.ok(ERROR_CODES.includes("MAINNET_NOT_CONFIRMED"));
-  assert.equal(ERROR_CODES.length, 13);
+  assert.equal(ERROR_CODES.length, 22);
+  assert.ok(ERROR_CODES.includes("INVALID_SIGNATURE"));
 });

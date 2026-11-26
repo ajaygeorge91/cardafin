@@ -1,20 +1,16 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 Ajay George
 
-// assets: see README.md for the brief. Not written yet — every route below
-// answers 501 until it is.
+// assets: your own tokens and NFTs — minted and burned from your own wallet
+// under a policy locked to your key. See README.md.
 
-import type { CapabilityModule, CapabilityRoute } from "../types.ts";
-import { notBuilt } from "../stub.ts";
-
-const routes: readonly CapabilityRoute[] = [
-  { method: "POST", path: "/assets/policies", handler: () => notBuilt("assets", "policy creation") },
-  { method: "POST", path: "/assets/mint", handler: () => notBuilt("assets", "minting") },
-  { method: "GET", path: "/assets/fingerprint", handler: () => notBuilt("assets", "fingerprinting an asset") },
-];
+import type { CapabilityModule } from "../types.ts";
+import { ASSETS_MIGRATIONS } from "./migrations.ts";
+import { assetsRoutes } from "./routes.ts";
 
 export const assetsCapability: CapabilityModule = {
   name: "assets",
-  summary: "Policies, native tokens and NFTs: CIP-14 fingerprints, CIP-25 and CIP-68 metadata.",
-  routes: () => routes,
+  summary: "Your own tokens and NFTs: minted and burned from your wallet, under a policy locked to your key, with CIP-25 metadata and CIP-14 fingerprints.",
+  routes: (ctx) => assetsRoutes(ctx),
+  migrations: ASSETS_MIGRATIONS,
 };

@@ -2,17 +2,25 @@
   "note": "Regenerate with `node scripts/freeze-ports.mjs`. A diff here is a contract change.",
   "ports": {
     "accounts.ts": "0aafad51d6529357",
+    "asset-info.ts": "f864ccf23d37abb4",
     "chain.ts": "c8bed8ffe4f27882",
     "challenges.ts": "7157ad370ed2a535",
     "clock.ts": "53db82fbd89f26b6",
+    "database.ts": "e9903a4c60083e51",
     "executor.ts": "50ddb8b01cd03bff",
+    "explorer.ts": "cdca2c848eb3974d",
+    "funds.ts": "7ed605c48e738717",
     "identity.ts": "941d38efde27a4a0",
-    "index.ts": "ed40c74bba528947",
+    "index.ts": "c2168c66d612c19a",
     "keys.ts": "2e1597e642de5c51",
     "logger.ts": "dec552918481cd91",
-    "oauth.ts": "b1122c167260d056",
+    "mailer.ts": "418ee8bc808494f7",
+    "oauth.ts": "b68e56d81aa22e2a",
+    "people.ts": "f99548cc1a4ad59f",
     "policies.ts": "5117c5a45849bb30",
     "provider.ts": "8da15dd6ec333571",
-    "sessions.ts": "4f4e512e36b51b2c"
+    "sessions.ts": "73f9db7627fd950e",
+    "stake.ts": "4b04a7c0338ad7d6",
+    "submit.ts": "62d9d3ebebacebcb"
   }
 }

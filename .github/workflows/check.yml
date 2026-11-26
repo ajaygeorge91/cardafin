@@ -44,3 +44,6 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run typecheck
+      # Against Emurgo's message-signing library and CML, which are only
+      # here because npm ci installed them.
+      - run: npm run test:interop

@@ -1,0 +1,690 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Run it yourself · draft · cardafin</title>
+<link rel="icon" href="../mark.svg">
+<style>
+  :root {
+    color-scheme: dark;
+    --night: #0b1c33; --deep: #081528; --panel: #112a45; --panel2: #15324f; --line: #27486a; --line2: #335a80;
+    --ice: #d3eaff; --muted: #9db8d3; --faint: #6f8dab;
+    --copper: #efb38c; --copper-bg: #3b2a20; --blue: #72bbec; --blue-bg: #15395a; --green: #6fd3a2; --green-bg: #17392c; --red: #f08a9c;
+    --mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-family: "Avenir Next", Avenir, system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 118px; }
+  body { margin: 0; background: var(--night); color: #f4f9ff; line-height: 1.5; }
+  a { color: inherit; }
+  h1, h2, h3, h4, p { margin: 0; }
+  code, .mono { font-family: var(--mono); font-size: .9em; color: var(--ice); }
+  .wrap { width: min(100% - 40px, 1120px); margin-inline: auto; }
+  [hidden] { display: none !important; }
+
+  /* top bar */
+  .bar { position: sticky; top: 0; z-index: 10; background: #0b1c33ee; backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+  .bar-row { display: flex; align-items: center; gap: 14px; height: 60px; }
+  .back { color: var(--muted); text-decoration: none; font-weight: 600; font-size: 14px; }
+  .back:hover { color: #fff; }
+  .bar-title { font-weight: 750; letter-spacing: -.01em; }
+  .chip { font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--line2); color: var(--muted); white-space: nowrap; }
+  .chip.copper { background: var(--copper-bg); border-color: #7a5238; color: var(--copper); }
+  .chip.green { background: var(--green-bg); border-color: #2f7656; color: var(--green); }
+  .chip.blue { background: var(--blue-bg); border-color: #2f6a99; color: var(--blue); }
+  .spacer { flex: 1; }
+  .progress { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
+  .dots { display: flex; gap: 4px; }
+  .dots i { width: 9px; height: 9px; border-radius: 50%; background: #1d3b5c; border: 1px solid var(--line2); }
+  .dots i.on { background: var(--copper); border-color: var(--copper); }
+  button { font: inherit; cursor: pointer; }
+  .btn { border-radius: 9px; padding: 8px 14px; font-weight: 700; font-size: 14px; border: 1px solid var(--line2); background: #1b3552; color: #f1f8ff; }
+  .btn:hover { background: #274868; }
+  .btn.primary { background: var(--copper); color: #252135; border-color: transparent; }
+  .btn.primary:hover { background: #ffd0ae; }
+  .btn:disabled { opacity: .5; cursor: default; }
+  .saved { font-size: 12px; color: var(--muted); max-width: 220px; text-align: right; }
+  @media (max-width: 700px) { .bar-row { height: auto; padding: 10px 0; flex-wrap: wrap; } .progress, .saved { display: none; } }
+  .tabs { display: flex; gap: 4px; overflow-x: auto; padding-bottom: 10px; scrollbar-width: none; }
+  .tabs a { text-decoration: none; font-size: 13px; font-weight: 650; color: var(--muted); padding: 6px 11px; border-radius: 8px; white-space: nowrap; }
+  .tabs a:hover { color: #fff; background: #15324f; }
+  .tabs a.active { color: #fff; background: var(--blue-bg); }
+
+  /* sections */
+  section { padding: 56px 0 8px; }
+  .eyebrow { font-size: 12px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--blue); margin-bottom: 8px; }
+  h2.title { font-size: clamp(28px, 3.4vw, 38px); letter-spacing: -.035em; line-height: 1.1; }
+  .intro { color: var(--muted); max-width: 700px; margin-top: 10px; font-size: 16px; }
+  .card { background: linear-gradient(165deg, var(--panel2), var(--panel)); border: 1px solid var(--line); border-radius: 16px; padding: 20px; }
+  .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  @media (max-width: 860px) { .grid2, .grid3 { grid-template-columns: 1fr; } }
+  .mt { margin-top: 26px; }
+  .note { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; border-radius: 12px; background: #0d2239; border: 1px solid var(--line); color: var(--muted); font-size: 14px; }
+  .note b { color: #fff; }
+  .note .icon { flex: none; width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; font-weight: 800; }
+  .note.warn .icon { background: var(--copper-bg); color: var(--copper); }
+  .note.info .icon { background: var(--blue-bg); color: var(--blue); }
+  .decide-link { display: inline-flex; align-items: center; gap: 6px; margin-top: 14px; font-size: 13px; font-weight: 700; color: var(--copper); text-decoration: none; }
+  .decide-link:hover { text-decoration: underline; }
+
+  /* hero */
+  .hero { display: grid; grid-template-columns: 1.1fr .9fr; gap: 40px; align-items: center; padding-top: 48px; }
+  @media (max-width: 860px) { .hero { grid-template-columns: 1fr; } }
+  .hero h1 { font-size: clamp(40px, 5.6vw, 64px); letter-spacing: -.05em; line-height: 1; }
+  .hero h1 em { font-style: normal; color: var(--blue); }
+  .hero .lede { color: var(--muted); font-size: 18px; margin-top: 18px; max-width: 560px; }
+  .points { list-style: none; padding: 0; margin: 24px 0 0; display: grid; gap: 12px; }
+  .points li { display: flex; gap: 12px; align-items: flex-start; }
+  .points .n { flex: none; width: 28px; height: 28px; border-radius: 9px; display: grid; place-items: center; font-weight: 800; font-size: 13px; background: var(--blue-bg); color: var(--blue); }
+  .points b { display: block; }
+  .points span { color: var(--muted); font-size: 14px; }
+
+  .profile { border-radius: 20px; padding: 22px; background: linear-gradient(160deg, #1a3d61, #10263f); border: 1px solid var(--line2); box-shadow: 0 30px 80px #02101fcc; }
+  .profile .head { display: flex; gap: 14px; align-items: center; }
+  .avatar { width: 56px; height: 56px; border-radius: 16px; display: grid; place-items: center; font-weight: 800; font-size: 22px; background: linear-gradient(135deg, var(--copper), #d98c6a); color: #2b1d17; }
+  .profile .name { font-size: 22px; font-weight: 800; letter-spacing: -.02em; }
+  .profile .email { color: var(--muted); font-size: 14px; }
+  .verified { color: var(--green); font-weight: 700; font-size: 12px; }
+  .methods { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+  .method { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 650; padding: 6px 10px; border-radius: 9px; background: #0d2239; border: 1px solid var(--line); }
+  .method.later { border-style: dashed; color: var(--faint); }
+  .method i { width: 8px; height: 8px; border-radius: 50%; background: var(--green); }
+  .method.later i { background: var(--faint); }
+  .holdings { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 16px; }
+  .holdings div { background: #0d2239; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+  .holdings b { display: block; font-size: 18px; }
+  .holdings span { font-size: 12px; color: var(--muted); }
+  .nft { display: flex; align-items: center; gap: 12px; margin-top: 14px; padding: 12px; border-radius: 12px; border: 1px solid #7a5238; background: linear-gradient(135deg, #3b2a20, #24314a); }
+  .nft .token { width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; font-weight: 800; background: var(--copper); color: #2b1d17; }
+  .nft small { color: var(--muted); display: block; font-size: 12px; }
+  .example { text-align: right; font-size: 11px; color: var(--faint); margin-top: 10px; }
+
+  /* hub */
+  .hub { display: grid; grid-template-columns: 1fr 1.2fr; gap: 26px; align-items: center; }
+  @media (max-width: 860px) { .hub { grid-template-columns: 1fr; } }
+  .hub svg { width: 100%; height: auto; }
+  .legend { display: grid; gap: 12px; }
+  .legend .row { display: flex; gap: 12px; align-items: flex-start; }
+  .legend .sw { flex: none; width: 14px; height: 14px; border-radius: 4px; margin-top: 4px; }
+  .legend p { color: var(--muted); font-size: 14px; }
+
+  /* flows */
+  .flow { display: grid; grid-template-columns: 1fr auto 1fr auto 1fr; gap: 10px; align-items: stretch; }
+  @media (max-width: 860px) { .flow { grid-template-columns: 1fr; } .flow .arrow { transform: rotate(90deg); } }
+  .arrow { align-self: center; color: var(--faint); font-size: 22px; text-align: center; }
+  .screen { border-radius: 14px; background: #0d2239; border: 1px solid var(--line); padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+  .screen .step { font-size: 11px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--faint); }
+  .screen h4 { font-size: 15px; }
+  .fake-input { border: 1px solid var(--line2); border-radius: 9px; padding: 9px 11px; font-family: var(--mono); font-size: 13px; color: var(--ice); background: #0a1b30; display: flex; justify-content: space-between; }
+  .fake-btn { border-radius: 9px; padding: 8px; text-align: center; font-weight: 700; font-size: 13px; background: var(--copper); color: #252135; }
+  .code-boxes { display: flex; gap: 6px; }
+  .code-boxes span { flex: 1; aspect-ratio: 1 / 1.15; display: grid; place-items: center; border-radius: 8px; border: 1px solid var(--line2); background: #0a1b30; font-family: var(--mono); font-size: 18px; font-weight: 700; }
+  .screen small { color: var(--muted); font-size: 12px; }
+  .ok { color: var(--green); }
+  .flow-title { display: flex; align-items: baseline; gap: 12px; margin: 30px 0 12px; }
+  .flow-title h3 { font-size: 19px; }
+  .flow-title span { color: var(--muted); font-size: 14px; }
+
+  /* rules */
+  .rule { display: flex; flex-direction: column; gap: 8px; }
+  .rule .num { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; font-weight: 800; background: var(--blue-bg); color: var(--blue); }
+  .rule h3 { font-size: 16px; }
+  .rule p { color: var(--muted); font-size: 14px; }
+  .rule .tag { margin-top: auto; align-self: flex-start; font-size: 11px; font-weight: 700; color: var(--green); background: var(--green-bg); border: 1px solid #2f7656; padding: 2px 8px; border-radius: 6px; }
+  .rule.important { border-color: #7a5238; }
+  .rule.important .num { background: var(--copper-bg); color: var(--copper); }
+
+  /* wallet tree */
+  .tree { display: grid; grid-template-columns: 180px 1fr; gap: 16px; align-items: center; }
+  @media (max-width: 860px) { .tree { grid-template-columns: 1fr; } }
+  .seed { border-radius: 14px; padding: 16px; background: #0d2239; border: 1px dashed var(--line2); text-align: center; }
+  .seed b { display: block; font-size: 15px; }
+  .seed small { color: var(--muted); }
+  .accounts { display: grid; gap: 12px; }
+  .account { display: grid; grid-template-columns: 210px 1fr; gap: 12px; align-items: center; }
+  @media (max-width: 860px) { .account { grid-template-columns: 1fr; } }
+  .stake { border-radius: 12px; padding: 10px 12px; border: 1px solid #2f6a99; background: var(--blue-bg); }
+  .stake.linked { border-color: var(--copper); box-shadow: 0 0 0 3px #efb38c22; }
+  .stake small { display: block; color: var(--muted); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; }
+  .stake .linkmark { float: right; font-size: 11px; font-weight: 800; color: var(--copper); }
+  .addrs { display: flex; flex-wrap: wrap; gap: 6px; }
+  .addrs span { font-family: var(--mono); font-size: 12px; padding: 5px 8px; border-radius: 7px; background: #0d2239; border: 1px solid var(--line); color: var(--muted); }
+  .addrs span.ent { border-style: dashed; }
+
+  .portfolio { display: grid; gap: 10px; }
+  .pf-row { display: grid; grid-template-columns: 1.3fr repeat(3, 1fr); gap: 10px; align-items: center; padding: 12px 14px; border-radius: 12px; background: #0d2239; border: 1px solid var(--line); font-size: 14px; }
+  .pf-row.total { background: linear-gradient(135deg, #1a3d61, #13304d); border-color: var(--line2); font-weight: 700; }
+  .pf-row .who { display: flex; gap: 10px; align-items: center; }
+  .pf-row .dot { width: 28px; height: 28px; border-radius: 9px; display: grid; place-items: center; font-size: 12px; font-weight: 800; color: #10263f; }
+  .pf-row small { color: var(--muted); display: block; font-size: 12px; font-weight: 500; }
+  .num-r { text-align: right; font-variant-numeric: tabular-nums; }
+
+  .testwallets { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+  @media (max-width: 860px) { .testwallets { grid-template-columns: repeat(2, 1fr); } }
+  .tw { border-radius: 14px; padding: 14px; background: #0d2239; border: 1px solid var(--line); display: flex; flex-direction: column; gap: 6px; }
+  .tw .dot { width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; font-weight: 800; color: #10263f; }
+  .tw b { font-size: 15px; }
+  .tw small { color: var(--muted); font-size: 12px; }
+
+  /* nft */
+  .resolve { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .resolve .node { padding: 10px 14px; border-radius: 12px; background: #0d2239; border: 1px solid var(--line); font-size: 14px; }
+  .resolve .node small { display: block; color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .08em; font-weight: 700; }
+  .resolve .node.hl { border-color: var(--copper); background: var(--copper-bg); }
+  .resolve .to { color: var(--faint); }
+  .model { position: relative; display: flex; flex-direction: column; gap: 12px; cursor: pointer; transition: border-color .15s, box-shadow .15s; }
+  .model:hover { border-color: var(--line2); }
+  .model.chosen { border-color: var(--copper); box-shadow: 0 0 0 3px #efb38c33; }
+  .model .letter { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; font-weight: 900; font-size: 18px; background: var(--blue-bg); color: var(--blue); }
+  .model.chosen .letter { background: var(--copper); color: #2b1d17; }
+  .model h3 { font-size: 19px; }
+  .model .story { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 13px; }
+  .model .story span { padding: 5px 9px; border-radius: 8px; background: #0d2239; border: 1px solid var(--line); }
+  .pros { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; font-size: 14px; }
+  .pros li { display: flex; gap: 8px; }
+  .pros .p { color: var(--green); font-weight: 800; }
+  .pros .c { color: var(--red); font-weight: 800; }
+  .pick { align-self: flex-start; }
+  .rec { font-size: 11px; font-weight: 800; color: #252135; background: var(--copper); padding: 2px 8px; border-radius: 6px; position: absolute; top: 18px; right: 18px; }
+
+  .calc { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items: center; }
+  @media (max-width: 860px) { .calc { grid-template-columns: 1fr; } }
+  .calc label { display: block; font-size: 13px; color: var(--muted); font-weight: 650; margin-bottom: 6px; }
+  .calc input[type=range] { width: 100%; accent-color: var(--copper); }
+  .calc .val { font-size: 15px; font-weight: 700; }
+  .calc .result { text-align: center; padding: 18px; border-radius: 14px; background: #0d2239; border: 1px solid var(--line); }
+  .calc .big { font-size: 40px; font-weight: 800; letter-spacing: -.03em; color: var(--copper); font-variant-numeric: tabular-nums; }
+  .calc .result small { color: var(--muted); display: block; }
+  .split { display: flex; height: 10px; border-radius: 99px; overflow: hidden; margin-top: 12px; }
+  .split i:first-child { background: var(--copper); }
+  .split i:last-child { background: var(--blue); }
+  .split-legend { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-top: 6px; }
+
+  /* database */
+  .db { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; align-items: stretch; }
+  @media (max-width: 860px) { .db { grid-template-columns: 1fr; } }
+  .db .card h3 { font-size: 17px; margin: 8px 0 6px; }
+  .db .card p { color: var(--muted); font-size: 14px; }
+  .db .cmd { margin-top: 10px; font-family: var(--mono); font-size: 12px; padding: 7px 10px; border-radius: 8px; background: #0a1b30; border: 1px solid var(--line); color: var(--ice); }
+  .contract { text-align: center; padding: 14px; border-radius: 14px; border: 1px dashed var(--line2); color: var(--muted); margin-bottom: 14px; }
+  .contract b { color: #fff; }
+  .tables { display: flex; flex-wrap: wrap; gap: 8px; }
+  .tables span { font-family: var(--mono); font-size: 12px; padding: 6px 10px; border-radius: 8px; background: #0d2239; border: 1px solid var(--line); }
+  .tables span.later { border-style: dashed; color: var(--faint); }
+
+  /* roadmap */
+  .road { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; counter-reset: phase; }
+  @media (max-width: 960px) { .road { grid-template-columns: repeat(2, 1fr); } }
+  .phase { position: relative; padding: 16px; border-radius: 14px; background: #0d2239; border: 1px solid var(--line); display: flex; flex-direction: column; gap: 8px; }
+  .phase .ph { font-size: 11px; font-weight: 800; letter-spacing: .1em; color: var(--faint); text-transform: uppercase; }
+  .phase h3 { font-size: 15px; }
+  .phase p { color: var(--muted); font-size: 13px; }
+  .phase.next { border-color: var(--copper); background: linear-gradient(160deg, #2c2a33, #0d2239); }
+  .phase.next .ph { color: var(--copper); }
+  .phase .click { margin-top: auto; font-size: 12px; color: var(--ice); border-top: 1px solid var(--line); padding-top: 8px; }
+
+  /* decisions */
+  .decision { display: grid; gap: 14px; scroll-margin-top: 120px; }
+  .decision + .decision { margin-top: 18px; }
+  .decision .dhead { display: flex; gap: 14px; align-items: flex-start; }
+  .decision .dnum { flex: none; width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center; font-weight: 800; background: var(--copper-bg); color: var(--copper); border: 1px solid #7a5238; }
+  .decision.answered .dnum { background: var(--green-bg); color: var(--green); border-color: #2f7656; }
+  .decision h3 { font-size: 19px; letter-spacing: -.01em; }
+  .decision .why { color: var(--muted); font-size: 14px; margin-top: 4px; }
+  .options { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+  .option { position: relative; display: flex; flex-direction: column; gap: 4px; padding: 14px; border-radius: 12px; background: #0d2239; border: 1px solid var(--line); cursor: pointer; transition: border-color .15s, background .15s; }
+  .option:hover { border-color: var(--line2); }
+  .option input { position: absolute; opacity: 0; pointer-events: none; }
+  .option b { font-size: 15px; }
+  .option span { color: var(--muted); font-size: 13px; }
+  .option .recommended { font-style: normal; order: -1; align-self: flex-start; margin-bottom: 2px; font-size: 10px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--copper); border: 1px solid #7a5238; padding: 1px 6px; border-radius: 5px; }
+  .option:has(input:checked) { border-color: var(--copper); background: linear-gradient(160deg, #2e2a33, #0d2239); box-shadow: 0 0 0 3px #efb38c26; }
+  .option:has(input:focus-visible) { outline: 2px solid var(--blue); outline-offset: 2px; }
+  textarea { width: 100%; min-height: 64px; resize: vertical; border-radius: 10px; border: 1px solid var(--line); background: #0a1b30; color: #f4f9ff; padding: 10px 12px; font: inherit; font-size: 14px; }
+  textarea::placeholder { color: var(--faint); }
+  .savebar { position: sticky; bottom: 16px; margin-top: 26px; display: flex; align-items: center; gap: 14px; padding: 14px 18px; border-radius: 14px; background: #13304dee; backdrop-filter: blur(8px); border: 1px solid var(--line2); box-shadow: 0 18px 50px #02101fcc; }
+  .savebar p { color: var(--muted); font-size: 14px; flex: 1; }
+  .savebar b { color: #fff; }
+  footer { color: var(--faint); font-size: 13px; padding: 60px 0 40px; }
+
+  .hero-mock { border-radius: 26px; padding: 18px; background: linear-gradient(160deg, #1a3d61, #10263f); border: 1px solid var(--line2); box-shadow: 0 30px 80px #02101fcc; max-width: 380px; justify-self: center; width: 100%; }
+  .bank { display: grid; gap: 12px; }
+  .bank .top { display: flex; align-items: center; gap: 12px; }
+  .bank .ic { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; font-size: 22px; background: #13304d; border: 2px solid var(--blue); }
+  .bank .top b { display: block; font-size: 17px; }
+  .bank .top small { color: var(--muted); font-size: 12.5px; }
+  .bank .bal { font-size: 38px; font-weight: 800; letter-spacing: -.03em; }
+  .bank .bal small { display: block; font-size: 13px; color: var(--muted); font-weight: 600; letter-spacing: 0; }
+  .bank .earn { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 14px; background: #2c2612; border: 1px solid #f2c94c66; color: #ffe49a; font-size: 14px; font-weight: 650; }
+  .bank .acts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .bank .acts span { text-align: center; padding: 11px; border-radius: 12px; font-weight: 750; font-size: 14px; background: var(--copper); color: #241d2b; }
+  .bank .acts span + span { background: #1b3552; color: #fff; border: 1px solid var(--line2); }
+  .bank .accts { display: grid; gap: 6px; }
+  .bank .accts div { display: flex; justify-content: space-between; padding: 10px 12px; border-radius: 12px; background: #0c2038; border: 1px solid var(--line); font-size: 14px; }
+  .bank .accts small { color: var(--faint); font-size: 11.5px; margin-left: 6px; }
+  .bank .found { padding: 10px 12px; border-radius: 12px; background: var(--green-bg); border: 1px solid #2f7656; color: #c9f3de; font-size: 13px; }
+  .pill-adv { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 750; color: var(--muted); }
+  .pill-adv i { width: 34px; height: 20px; border-radius: 99px; background: #1d3b5c; border: 1px solid var(--line2); position: relative; }
+  .pill-adv i::after { content: ""; position: absolute; left: 2px; top: 2px; width: 14px; height: 14px; border-radius: 50%; background: #cfe3f5; }
+  .pill-adv.on i { background: var(--copper); border-color: transparent; }
+  .pill-adv.on i::after { left: 16px; background: #241d2b; }
+  /* cost picture */
+  .cost { display: grid; grid-template-columns: 1.05fr .95fr; gap: 22px; align-items: center; }
+  @media (max-width: 900px) { .cost { grid-template-columns: 1fr; } }
+  .cost svg { width: 100%; height: auto; }
+  .cost svg text { fill: var(--ice); font-family: inherit; }
+  .answers { display: grid; gap: 10px; }
+  .answer { display: grid; grid-template-columns: 44px 1fr; gap: 12px; align-items: start; padding: 14px; border-radius: 14px; background: #0c2038; border: 1px solid var(--line); }
+  .answer .q { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; font-weight: 900; background: var(--blue-bg); color: var(--blue); font-size: 18px; }
+  .answer > div > b { display: block; font-size: 15.5px; }
+  .answer p { color: var(--muted); font-size: 14px; }
+  .calc2 { display: grid; grid-template-columns: 1.1fr .9fr; gap: 24px; align-items: center; }
+  @media (max-width: 860px) { .calc2 { grid-template-columns: 1fr; } }
+  .calc2 label.l { display: block; font-size: 13px; color: var(--muted); font-weight: 650; margin: 12px 0 6px; }
+  .calc2 input[type=range] { width: 100%; accent-color: var(--copper); }
+  .radio-row { display: flex; flex-wrap: wrap; gap: 6px; }
+  .radio-row label { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 999px; background: #0c2038; border: 1px solid var(--line2); font-weight: 700; font-size: 13px; cursor: pointer; }
+  .radio-row label:has(input:checked) { background: var(--copper); color: #241d2b; border-color: transparent; }
+  .radio-row input { display: none; }
+  .result2 { text-align: center; padding: 18px; border-radius: 16px; background: #0d2239; border: 1px solid var(--line); }
+  .result2 .big { font-size: 44px; font-weight: 800; color: var(--copper); letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+  .result2 small { display: block; color: var(--muted); }
+  .bar2 { display: flex; height: 10px; border-radius: 99px; overflow: hidden; margin-top: 12px; background: #0a1a2e; }
+  .bar2 i:first-child { background: var(--blue); }
+  .bar2 i:last-child { background: var(--copper); }
+  .setup { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 860px) { .setup { grid-template-columns: 1fr; } }
+  .setup .card h3 { font-size: 18px; margin: 6px 0 10px; }
+  .setup table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .setup td { padding: 8px 6px; border-bottom: 1px solid #1d3b5c80; vertical-align: top; }
+  .setup td:first-child { color: var(--muted); width: 42%; }
+  .setup .adv { border-color: #7a5238; }
+  /* modes */
+  .modes { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; align-items: start; }
+  @media (max-width: 900px) { .modes { grid-template-columns: 1fr; } }
+  .mode-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+  .mode-head h3 { font-size: 18px; }
+  .exp-list { display: grid; gap: 6px; font-size: 13px; }
+  .exp-list div { display: flex; justify-content: space-between; gap: 10px; padding: 8px 10px; border-radius: 9px; background: #0c2038; border: 1px solid var(--line); }
+  .exp-list code { font-size: 11.5px; color: var(--muted); }
+  .words { width: 100%; border-collapse: separate; border-spacing: 0 6px; font-size: 14px; }
+  .words td { padding: 10px 12px; background: #0c2038; }
+  .words td:first-child { border-radius: 10px 0 0 10px; font-weight: 700; }
+  .words td:last-child { border-radius: 0 10px 10px 0; color: var(--muted); }
+  .words td.arrow { width: 30px; color: var(--faint); text-align: center; padding: 0; }
+  .words th { text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: .1em; color: var(--faint); padding: 0 12px; }
+  /* certain */
+  .ladder { display: grid; gap: 10px; }
+  .rung { display: grid; grid-template-columns: 64px 1fr auto; gap: 14px; align-items: center; padding: 14px 16px; border-radius: 16px; background: #0c2038; border: 1px solid var(--line); }
+  .rung .c { width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; font-size: 26px; border: 3px solid; }
+  .rung.proven { border-color: #2f7656; } .rung.proven .c { background: var(--green-bg); border-color: var(--green); }
+  .rung.shared .c { background: var(--blue-bg); border-color: var(--blue); }
+  .rung.pasted .c { background: #2a2019; border-color: var(--copper); border-style: dashed; }
+  .rung.never { border-color: #7d3a4a; background: #2a1a24; } .rung.never .c { background: #3d1e27; border-color: var(--red); }
+  .rung b { font-size: 16px; display: block; }
+  .rung p { color: var(--muted); font-size: 14px; }
+  .rung .verdict { font-size: 12px; font-weight: 800; padding: 4px 10px; border-radius: 999px; white-space: nowrap; }
+  .verdict.yes { background: var(--green-bg); color: var(--green); }
+  .verdict.watch { background: var(--blue-bg); color: var(--blue); }
+  .verdict.no { background: #3d1e27; color: var(--red); }
+  .built { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  @media (max-width: 900px) { .built { grid-template-columns: 1fr; } }
+  .road6 { grid-template-columns: repeat(6, 1fr); }
+  @media (max-width: 960px) { .road6 { grid-template-columns: repeat(2, 1fr); } }
+  .built div { padding: 14px; border-radius: 14px; background: #0c2038; border: 1px solid #2f7656; }
+  .built b { display: block; margin-bottom: 4px; }
+  .built p { color: var(--muted); font-size: 13.5px; }
+  .built .done { font-size: 11px; font-weight: 800; color: var(--green); letter-spacing: .08em; text-transform: uppercase; }
+
+  .title { font-size: clamp(26px, 3.2vw, 36px); letter-spacing: -.035em; line-height: 1.1; }
+  .hero.single { grid-template-columns: 1fr; }
+  .notes { display: grid; gap: 10px; margin-top: 20px; }
+  .n2 { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 12px; padding: 14px 16px; border-radius: 14px; background: #0d2239; border: 1px solid var(--line); }
+  .n2 .k { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; font-weight: 800; font-size: 13px; background: var(--copper-bg); color: var(--copper); }
+  .n2 b { display: block; margin-bottom: 3px; }
+  .n2 p, .n2 li { color: var(--muted); font-size: 14.5px; }
+  .n2 ul { margin: 6px 0 0; padding-left: 18px; display: grid; gap: 4px; }
+  .cmp { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 18px; }
+  .cmp th { text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--faint); padding: 8px 10px; border-bottom: 1px solid var(--line); }
+  .cmp td { padding: 10px; border-bottom: 1px solid #1d3b5c80; color: var(--muted); vertical-align: top; }
+  .cmp td:first-child { color: #fff; font-weight: 650; }
+  .scroll-x { overflow-x: auto; }
+  .pillrow { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 16px; }
+  .pill { font-size: 12.5px; padding: 5px 11px; border-radius: 999px; background: #13304d; border: 1px solid var(--line2); color: var(--ice); }
+  .pill.built { background: var(--green-bg); border-color: #2f7656; color: var(--green); }
+  .pill.next { background: var(--copper-bg); border-color: #7a5238; color: var(--copper); }
+</style>
+</head>
+<body>
+
+<div class="bar">
+  <div class="wrap">
+    <div class="bar-row">
+      <a class="back" href="/drafts">← Drafts</a>
+      <span class="bar-title">Run it yourself</span>
+      <span class="chip copper" id="status-chip">Needs your decisions</span>
+      <span class="spacer"></span>
+      <span class="progress"><span class="dots" id="dots"></span><span id="progress-text">0 decided</span></span>
+      <span class="saved" id="saved"></span>
+      <button class="btn primary" id="save" type="button" disabled>Save answers</button>
+    </div>
+    <nav class="tabs" id="tabs"><a href="#ways">Three ways</a><a href="#change">What must change</a><a href="#contacts">Finding people</a><a href="#hardware">What it needs</a><a href="#decisions">Decisions</a></nav>
+  </div>
+</div>
+<main class="wrap">
+  <section id="top" class="hero single">
+    <div>
+      <div class="eyebrow">Draft · 21 Nov 2026 · notes</div>
+      <h1>Your cardafin, <em>on your machine.</em></h1>
+      <p class="lede">Some people want complete control; some do not care. The ports already allow both: the same app over a local chain index or a cloud API. What is missing is mostly packaging — and a decision about finding people when there is no central directory.</p>
+      
+    </div>
+  </section>
+  
+  <section id="ways">
+    <div class="eyebrow">One app</div>
+    <h2 class="title">Self-hosted, partly cloud, hosted.</h2>
+    
+    <div class="scroll-x"><table class="cmp"><thead><tr><th></th><th>Self-hosted</th><th>Partly cloud</th><th>Hosted</th></tr></thead><tbody><tr><td>App + Postgres</td><td>Yours</td><td>Yours</td><td>Ours</td></tr><tr><td>Chain</td><td>Your node + Ogmios + Kupo</td><td>Blockfrost or Koios</td><td>Ours</td></tr><tr><td>Email</td><td>Optional (your SMTP, or none)</td><td>Your SMTP provider</td><td>Ours</td></tr><tr><td>Who sees your addresses</td><td>Only you</td><td>You and the chain API</td><td>cardafin and its chain API</td></tr><tr><td>Finding people</td><td>Contacts you add; usernames on chain</td><td>Same</td><td>Search by username and email</td></tr><tr><td>Effort</td><td>A server with a node (hours to sync; faster with Mithril)</td><td>A small server and an API key</td><td>None</td></tr></tbody></table></div>
+  </section>
+
+  <section id="change">
+    <div class="eyebrow">Before it works</div>
+    <h2 class="title">Four things, in order.</h2>
+    
+    <div class="notes"><div class="n2"><span class="k">1</span><div><b>Decouple the server from the operator API.</b><p>Today <code>npm run serve</code> refuses to start without a server mnemonic and a Blockfrost key, even for the profile app. Those become optional.</p></div></div><div class="n2"><span class="k">2</span><div><b>Real-network adapters for the ports.</b><p>Kupo + Ogmios for self-hosting; Blockfrost or Koios for partly cloud: accounts, stake, asset names, submit, explorer. Nothing above the ports changes.</p></div></div><div class="n2"><span class="k">3</span><div><b>Packaging.</b><p>A <code>docker compose</code> with the app, Postgres, and (optionally) the node, Ogmios and Kupo — Preview first.</p></div></div><div class="n2"><span class="k">4</span><div><b>Configuration in words.</b><p>One file: which chain reader, which network, email on or off.</p></div></div></div>
+  </section>
+
+  <section id="contacts">
+    <div class="eyebrow">Without a directory</div>
+    <h2 class="title">Like WhatsApp: you add people you already know.</h2>
+    <p class="intro">A self-hosted instance has no global search. That is fine — and private.</p>
+    <div class="notes"><div class="n2"><span class="k">1</span><div><b>Add a contact by what you already know.</b><p>Their email (or phone number), a profile link or a QR code. Nothing is searchable by strangers.</p></div></div><div class="n2"><span class="k">2</span><div><b>Across instances, the chain is the directory.</b><p>A username NFT (see “Your username as an NFT”) or a $handle resolves to where to pay, without either server trusting the other.</p></div></div><div class="n2"><span class="k">3</span><div><b>What is given up.</b><p>Email lookup across the whole network, and prefix search of usernames — on purpose.</p></div></div></div>
+  </section>
+
+  <section id="hardware">
+    <div class="eyebrow">Rough sizes</div>
+    <h2 class="title">Small without the node; a real server with it.</h2>
+    
+    <div class="notes"><div class="n2"><span class="k">1</span><div><b>App + Postgres.</b><p>A small VPS or a home machine. Megabytes of data per person.</p></div></div><div class="n2"><span class="k">2</span><div><b>Preview node + Kupo + Ogmios.</b><p>A few GB of RAM and tens of GB of disk — fine for trying it.</p></div></div><div class="n2"><span class="k">3</span><div><b>Mainnet node + Kupo + Ogmios.</b><p>Tens of GB of RAM and a few hundred GB of SSD (check current requirements; UTxO-HD lowers the RAM). Mithril snapshots make the first sync hours instead of days.</p></div></div><div class="n2"><span class="k">4</span><div><b>Nothing secret to guard.</b><p>cardafin holds public keys and signatures only; your server sees your addresses, which is the point of running it yourself.</p></div></div></div>
+  </section>
+
+  <section id="decisions">
+    <div class="eyebrow">Decisions</div>
+    <h2 class="title">Your answers before building.</h2>
+    <p class="intro">Pick one option for each (the recommended one is marked) and add a note if you like. <b>Save answers</b> writes them into the project.</p>
+    <div id="decision-list" class="mt"></div>
+    <div class="savebar">
+      <p id="savebar-text">Nothing saved yet.</p>
+      <button class="btn primary" id="save2" type="button" disabled>Save answers</button>
+    </div>
+  </section>
+  <footer>Draft artifact · <code>web/drafts/hosting-plan.html</code> · answers saved to <code>docs/drafts/hosting-plan.answers.json</code></footer>
+</main>
+
+<script type="module">
+const DRAFT = 'hosting-plan';
+
+const DECISIONS = [
+  {
+    "id": "local-stack",
+    "title": "The local chain stack to support first",
+    "why": "Everything self-hosted depends on it.",
+    "options": [
+      {
+        "id": "ogmios-kupo",
+        "title": "cardano-node + Ogmios + Kupo",
+        "text": "Well known, light for what cardafin asks, indexes only what we need.",
+        "recommended": true
+      },
+      {
+        "id": "dolos",
+        "title": "Dolos",
+        "text": "Lighter still; younger."
+      },
+      {
+        "id": "dbsync",
+        "title": "db-sync",
+        "text": "Complete history; heavy."
+      }
+    ]
+  },
+  {
+    "id": "cloud",
+    "title": "The cloud chain reader to support first",
+    "why": "For people who do not want a node.",
+    "options": [
+      {
+        "id": "blockfrost",
+        "title": "Blockfrost",
+        "text": "The dependency the operator API already has.",
+        "recommended": true
+      },
+      {
+        "id": "koios",
+        "title": "Koios",
+        "text": "Free, community-run."
+      },
+      {
+        "id": "both",
+        "title": "Both",
+        "text": "Twice the adapters to keep."
+      }
+    ]
+  },
+  {
+    "id": "packaging",
+    "title": "How it ships",
+    "why": "The first thing a self-hoster touches.",
+    "options": [
+      {
+        "id": "compose",
+        "title": "docker compose, Preview first",
+        "text": "App, Postgres, and optional node + Ogmios + Kupo.",
+        "recommended": true
+      },
+      {
+        "id": "bare",
+        "title": "Plain Node.js, bring your own services",
+        "text": "Already works for the app; more steps."
+      }
+    ]
+  },
+  {
+    "id": "email",
+    "title": "Email on a self-hosted instance",
+    "why": "Email is how people get back in when a wallet is lost.",
+    "options": [
+      {
+        "id": "optional",
+        "title": "Optional: wallet-only sign-in when email is off",
+        "text": "With a clear warning: lose every wallet, lose the profile.",
+        "recommended": true
+      },
+      {
+        "id": "required",
+        "title": "Always required",
+        "text": "Same rules everywhere; needs an SMTP account."
+      }
+    ]
+  },
+  {
+    "id": "contacts",
+    "title": "Finding people on a self-hosted instance",
+    "why": "There is no central directory.",
+    "options": [
+      {
+        "id": "contacts-chain",
+        "title": "Contacts by email, link or QR; usernames checked on chain",
+        "text": "Private; works across instances with username NFTs or $handles.",
+        "recommended": true
+      },
+      {
+        "id": "federation",
+        "title": "A federation protocol between instances",
+        "text": "Search across servers; a protocol to design and secure."
+      }
+    ]
+  },
+  {
+    "id": "users",
+    "title": "Who uses a self-hosted instance",
+    "why": "Decides sign-up and limits.",
+    "options": [
+      {
+        "id": "small-group",
+        "title": "A person, a family or a team (invite-only)",
+        "text": "Sign-up by invitation from the owner.",
+        "recommended": true
+      },
+      {
+        "id": "single",
+        "title": "Just its owner",
+        "text": "Simplest."
+      },
+      {
+        "id": "open",
+        "title": "Anyone",
+        "text": "Then it is a hosted cardafin, with its duties."
+      }
+    ]
+  }
+];
+
+const state = { answers: {}, saved: JSON.stringify({}), savedAt: undefined, file: undefined };
+const $ = (s) => document.querySelector(s);
+
+function render() {
+  const list = $('#decision-list');
+  list.replaceChildren();
+  DECISIONS.forEach((d, i) => {
+    const card = document.createElement('div');
+    card.className = 'card decision';
+    card.id = `d-${d.id}`;
+    card.innerHTML = `
+      <div class="dhead"><span class="dnum">${i + 1}</span><div><h3></h3><p class="why"></p></div></div>
+      <div class="options"></div>
+      <textarea placeholder="Anything to add? (optional)"></textarea>`;
+    card.querySelector('h3').textContent = d.title;
+    card.querySelector('.why').textContent = d.why;
+    const options = card.querySelector('.options');
+    for (const o of d.options) {
+      const label = document.createElement('label');
+      label.className = 'option';
+      label.innerHTML = `<input type="radio" name="${d.id}" value="${o.id}"><b></b><span></span>${o.recommended ? '<em class="recommended">Recommended</em>' : ''}`;
+      label.querySelector('b').textContent = o.title;
+      label.querySelector('span').textContent = o.text;
+      const input = label.querySelector('input');
+      input.checked = state.answers[d.id]?.choice === o.id;
+      input.addEventListener('change', () => choose(d.id, o.id));
+      options.append(label);
+    }
+    const note = card.querySelector('textarea');
+    note.value = state.answers[d.id]?.note ?? '';
+    note.addEventListener('input', () => {
+      state.answers[d.id] = { ...state.answers[d.id], note: note.value };
+      update();
+    });
+    list.append(card);
+  });
+  update();
+}
+
+function choose(id, choice) {
+  state.answers[id] = { ...state.answers[id], choice };
+  const radio = document.querySelector(`input[name="${id}"][value="${choice}"]`);
+  if (radio) radio.checked = true;
+  update();
+}
+
+function answeredCount() {
+  return DECISIONS.filter((d) => state.answers[d.id]?.choice).length;
+}
+
+function update() {
+  const n = answeredCount();
+  $('#dots').replaceChildren(...DECISIONS.map((d) => {
+    const dot = document.createElement('i');
+    dot.className = state.answers[d.id]?.choice ? 'on' : '';
+    dot.title = d.title;
+    return dot;
+  }));
+  $('#progress-text').textContent = `${n} of ${DECISIONS.length} decided`;
+  for (const d of DECISIONS) $(`#d-${d.id}`)?.classList.toggle('answered', Boolean(state.answers[d.id]?.choice));
+  const chip = $('#status-chip');
+  chip.textContent = n === DECISIONS.length ? 'All decided' : 'Needs your decisions';
+  chip.className = `chip ${n === DECISIONS.length ? 'green' : 'copper'}`;
+  const dirty = JSON.stringify(state.answers) !== state.saved;
+  $('#save').disabled = !dirty;
+  $('#save2').disabled = !dirty;
+  $('#saved').textContent = dirty ? 'Unsaved changes' : state.savedAt ? `Saved ${new Date(state.savedAt).toLocaleTimeString()}` : '';
+  $('#savebar-text').innerHTML = dirty
+    ? '<b>Unsaved changes.</b> Save to write them into the project.'
+    : state.savedAt
+      ? `<b>Saved</b> at ${new Date(state.savedAt).toLocaleTimeString()} to <code>${state.file ?? `docs/drafts/${DRAFT}.answers.json`}</code>.`
+      : 'Nothing saved yet.';
+  try { localStorage.setItem(`draft:${DRAFT}`, JSON.stringify(state.answers)); } catch {}
+}
+
+async function save() {
+  for (const b of [$('#save'), $('#save2')]) { b.disabled = true; b.textContent = 'Saving…'; }
+  try {
+    const res = await fetch(`/drafts/api/answers/${DRAFT}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ answers: state.answers }),
+    });
+    const body = await res.json();
+    if (!res.ok) throw new Error(body.error?.message ?? res.status);
+    state.saved = JSON.stringify(state.answers);
+    state.savedAt = body.savedAt;
+    state.file = body.file;
+  } catch (error) {
+    $('#saved').textContent = `Not saved: ${error.message}`;
+  } finally {
+    for (const b of [$('#save'), $('#save2')]) b.textContent = 'Save answers';
+    update();
+  }
+}
+
+$('#save').addEventListener('click', save);
+$('#save2').addEventListener('click', save);
+document.addEventListener('keydown', (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key === 's') { e.preventDefault(); if (!$('#save').disabled) save(); }
+});
+
+
+
+
+
+// section tabs follow the scroll
+const tabs = [...document.querySelectorAll('#tabs a')];
+const observer = new IntersectionObserver((entries) => {
+  for (const entry of entries) {
+    if (entry.isIntersecting) {
+      for (const t of tabs) t.classList.toggle('active', t.getAttribute('href') === `#${entry.target.id}`);
+    }
+  }
+}, { rootMargin: '-40% 0px -55% 0px' });
+for (const s of document.querySelectorAll('main section')) observer.observe(s);
+
+// saved answers first; unsaved edits from this browser on top
+try {
+  const res = await fetch(`/drafts/api/answers/${DRAFT}`);
+  if (res.ok) {
+    const body = await res.json();
+    state.answers = body.answers ?? {};
+    state.saved = JSON.stringify(state.answers);
+    state.savedAt = body.savedAt;
+  }
+} catch {}
+try {
+  const local = JSON.parse(localStorage.getItem(`draft:${DRAFT}`) ?? 'null');
+  if (local && typeof local === 'object') state.answers = local;
+} catch {}
+render();
+</script>
+</body>
+</html>

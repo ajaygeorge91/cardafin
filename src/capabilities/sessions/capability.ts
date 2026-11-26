@@ -1,20 +1,17 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 Ajay George
 
-// sessions: see README.md for the brief. Not written yet — every route below
-// answers 501 until it is.
+// sessions: signing in — by emailed code, password, Google or wallet
+// signature, with an optional authenticator app — and the
+// sign-in methods on an account. See README.md.
 
-import type { CapabilityModule, CapabilityRoute } from "../types.ts";
-import { notBuilt } from "../stub.ts";
-
-const routes: readonly CapabilityRoute[] = [
-  { method: "POST", path: "/sessions/login", handler: () => notBuilt("sessions", "wallet login") },
-  { method: "POST", path: "/sessions/link", handler: () => notBuilt("sessions", "linking an OAuth account to a wallet") },
-  { method: "GET", path: "/sessions/current", handler: () => notBuilt("sessions", "reading the current session") },
-];
+import type { CapabilityModule } from "../types.ts";
+import { SESSIONS_MIGRATIONS } from "./migrations.ts";
+import { sessionsRoutes } from "./routes.ts";
 
 export const sessionsCapability: CapabilityModule = {
   name: "sessions",
-  summary: "OAuth and wallet login, and the account link between them.",
-  routes: () => routes,
+  summary: "Sign in by email code, password, Google or wallet; an authenticator app as a second step; one account, many sign-in methods.",
+  routes: (ctx) => sessionsRoutes(ctx),
+  migrations: SESSIONS_MIGRATIONS,
 };

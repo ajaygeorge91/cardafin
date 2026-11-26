@@ -1,0 +1,61 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Copyright 2026 Ajay George */
+/* Onboarding in a full tab: one centred card. Tokens from kit.css. */
+
+body.welcome { min-height: 100vh; display: flex; flex-direction: column; }
+.wel-top { display: flex; align-items: center; min-height: 64px; padding: 0 24px; background: var(--surface); border-bottom: 1px solid var(--line); }
+.wel-main { flex: 1; display: flex; justify-content: center; align-items: flex-start; padding: 56px 16px 80px; }
+.wel-card { width: min(100%, 560px); padding: 32px; display: grid; gap: 22px; }
+.wel-card.wide { width: min(100%, 680px); }
+.wel-card h1 { font-size: 26px; font-weight: 700; letter-spacing: -.02em; line-height: 1.2; }
+.wel-card .lead { color: var(--muted); font-size: 15px; margin-top: 6px; }
+.wel-step { font-size: 13px; font-weight: 600; color: var(--blue); }
+.wel-actions { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; align-items: center; }
+.wel-actions .btn-primary { margin-left: auto; min-width: 160px; }
+.wel-back { min-height: 44px; border: 0; background: none; color: var(--muted); font-weight: 600; padding: 0 4px; }
+.wel-back:hover { color: var(--blue); }
+
+/* the three ways in */
+.ways { display: grid; gap: 10px; }
+.way-btn { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 72px; padding: 14px 16px; border-radius: 12px; border: 1px solid var(--line-2); background: var(--surface); text-align: left; }
+.way-btn:hover { border-color: var(--blue); background: var(--tint); }
+.way-btn .grow { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.way-btn b { font-size: 16px; font-weight: 600; }
+.way-btn small { color: var(--muted); font-size: 14px; }
+.way-btn svg { color: var(--faint); flex: none; transform: rotate(-90deg); }
+
+/* password strength */
+.strength { display: flex; align-items: center; gap: 10px; min-height: 20px; font-size: 13px; color: var(--muted); }
+.strength-bar { display: grid; grid-template-columns: repeat(3, 28px); gap: 4px; }
+.strength-bar i { height: 4px; border-radius: 2px; background: var(--line); }
+.strength[data-score="1"] .strength-bar i:nth-child(-n+1) { background: var(--amber); }
+.strength[data-score="2"] .strength-bar i:nth-child(-n+2) { background: var(--blue); }
+.strength[data-score="3"] .strength-bar i { background: var(--green); }
+
+/* the recovery phrase */
+.words { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; counter-reset: w; padding: 16px; border-radius: 12px; border: 1px solid var(--line); background: var(--page); }
+.words li { display: flex; align-items: baseline; gap: 8px; min-height: 40px; padding: 8px 10px; border-radius: 8px; background: var(--surface); border: 1px solid var(--line); font-family: var(--mono); font-size: 15px; }
+.words li span { min-width: 1.6em; text-align: right; font-size: 12px; color: var(--faint); }
+@media (max-width: 520px) { .words { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 10px; } .wel-card { padding: 22px 18px; } .wel-main { padding-top: 24px; } }
+.check { display: flex; align-items: flex-start; gap: 10px; font-size: 15px; cursor: pointer; }
+.check input { width: 20px; height: 20px; margin-top: 1px; accent-color: var(--blue); flex: none; }
+
+/* confirm: pick the requested words */
+.ask { display: grid; gap: 8px; border: 0; padding: 0; margin: 0; }
+.ask legend { font-size: 15px; font-weight: 600; margin-bottom: 8px; padding: 0; }
+.ask-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.ask-options label { position: relative; }
+.ask-options input { position: absolute; opacity: 0; inset: 0; cursor: pointer; }
+.ask-options span { display: flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 8px; border-radius: 8px; border: 1px solid var(--line-2); background: var(--surface); font-family: var(--mono); font-size: 14px; }
+.ask-options label:hover span { border-color: var(--blue); }
+.ask-options input:checked + span { border-color: var(--blue); background: var(--blue-bg); color: var(--blue-ink); font-weight: 600; }
+.ask-options input:focus-visible + span { outline: 2px solid var(--blue); outline-offset: 2px; }
+
+/* import */
+textarea.phrase { min-height: 132px; font-family: var(--mono); font-size: 15px; line-height: 1.6; resize: vertical; }
+.phrase-status { font-size: 13px; color: var(--muted); min-height: 20px; }
+.phrase-status.bad { color: var(--red); }
+.phrase-status.good { color: var(--green); }
+
+.done-top { display: grid; justify-items: center; gap: 12px; text-align: center; }
+.done-mark { width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; background: var(--green-bg); color: var(--green); }
